@@ -249,14 +249,14 @@ export function buildVisitAlert({
   return {
     bot: visitor.bot,
     uncertain: visitor.uncertain,
-    username: "Kävijäseuranta",
+    username: "Vuoden Tulokas",
     content: visitor.bot
-      ? "🤖 Botti sivustolla"
+      ? "🎭 **Vuoden Tulokas** · 🤖 Botti sivustolla"
       : returning
-        ? "👀 Palaava kävijä"
-        : "👀 Uusi kävijä sivustolla",
-    title: "Sivustokäynti · Vuoden Tulokas",
-    color: visitor.bot ? 9807270 : 5793266,
+        ? "🎭 **Vuoden Tulokas** · 👀 Palaava kävijä"
+        : "🎭 **Vuoden Tulokas** · 👀 Uusi kävijä",
+    title: "🎭 Vuoden Tulokas · sivustokäynti",
+    color: visitor.bot ? 9807270 : 0x1e3278,
     fields: [
       { name: "Tyyppi", value: typeValue },
       { name: "Kävijöitä yhteensä", value: countValue, inline: true },
@@ -285,7 +285,7 @@ export function buildVisitAlert({
         bot: visitor.bot,
       }),
     ],
-    footerText: "vuoden-tulokas-kiertue • visits",
+    footerText: "standuptulokkaat.fi • visits",
   };
 }
 

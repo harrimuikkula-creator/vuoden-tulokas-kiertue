@@ -312,10 +312,10 @@ function buildAlert(
       client.label ||
       "—";
     return {
-      username: "Klikkiseuranta",
-      content: `🎫 Lippuklikki · ${place}`,
-      title: "Klikit · Vuoden Tulokas",
-      color: 15844367,
+      username: "Vuoden Tulokas",
+      content: `🎭 **Vuoden Tulokas** · 🎫 Lippuklikki · ${place}`,
+      title: "🎭 Vuoden Tulokas · liput",
+      color: 0x1e3278,
       fields: [
         { name: "Nyt", value: place },
         { name: "Aika", value: time, inline: true },
@@ -328,17 +328,17 @@ function buildAlert(
         { name: "Koomikot × alustat", value: comedianTable },
         { name: "Alustat", value: platformTable },
       ],
-      footerText: "vuoden-tulokas-kiertue • clicks",
+      footerText: "standuptulokkaat.fi • clicks",
     };
   }
 
   if (client.kind === "clip") {
     const comedian = client.meta.comedian || client.label || "—";
     return {
-      username: "Klikkiseuranta",
-      content: `▶️ Klippi · ${comedian}`,
-      title: "Klikit · Vuoden Tulokas",
-      color: 10181046,
+      username: "Vuoden Tulokas",
+      content: `🎭 **Vuoden Tulokas** · ▶️ Klippi · ${comedian}`,
+      title: "🎭 Vuoden Tulokas · klippi",
+      color: 0x1e3278,
       fields: [
         {
           name: "Nyt",
@@ -354,17 +354,17 @@ function buildAlert(
         { name: "Alustat", value: platformTable },
         { name: "Liput", value: ticketTable },
       ],
-      footerText: "vuoden-tulokas-kiertue • clicks",
+      footerText: "standuptulokkaat.fi • clicks",
     };
   }
 
   const comedian = client.meta.comedian || client.label || "—";
   const platform = client.meta.platform || "some";
   return {
-    username: "Klikkiseuranta",
-    content: `📱 ${platform} · ${comedian}`,
-    title: "Klikit · Vuoden Tulokas",
-    color: 5793266,
+    username: "Vuoden Tulokas",
+    content: `🎭 **Vuoden Tulokas** · 📱 ${platform} · ${comedian}`,
+    title: "🎭 Vuoden Tulokas · some",
+    color: 0x1e3278,
     fields: [
       { name: "Nyt", value: `${comedian} · ${platform}` },
       { name: "Aika", value: time, inline: true },
@@ -377,7 +377,7 @@ function buildAlert(
       { name: "Alustat", value: platformTable },
       { name: "Liput", value: ticketTable },
     ],
-    footerText: "vuoden-tulokas-kiertue • clicks",
+    footerText: "standuptulokkaat.fi • clicks",
   };
 }
 
