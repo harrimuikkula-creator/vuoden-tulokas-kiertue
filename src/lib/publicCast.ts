@@ -1,4 +1,4 @@
-import { comedians, type Comedian } from "@/data/comedians";
+import { comedians, MAX_CLIPS, type Comedian } from "@/data/comedians";
 
 /**
  * Public web config for StandUppApp. The key is the same client key already
@@ -109,7 +109,7 @@ export function applyPublicCast(base: Comedian[], cast: PublicCast | null): Come
     );
     if (!row) return person;
     const photo = row.photos.find(Boolean);
-    const clips = row.videos.map((video) => video.url).filter(Boolean).slice(0, 2);
+    const clips = row.videos.map((video) => video.url).filter(Boolean).slice(0, MAX_CLIPS);
     const bio = row.bio?.trim();
     const socials = row.socials
       ? SOCIAL_KEYS.reduce<Comedian["socials"]>((links, key) => {

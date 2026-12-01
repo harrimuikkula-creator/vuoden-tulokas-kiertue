@@ -758,6 +758,44 @@
   color: var(--cream);
 }
 
+.clipSlotInstagram {
+  display: block;
+  min-height: 0;
+  background: transparent;
+}
+
+.instagramEmbed {
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+}
+
+/* embed.js sets an inline 326px minimum that overflows narrow phones. */
+.instagramEmbed :global(.instagram-media),
+.instagramEmbed iframe {
+  min-width: 0 !important;
+  width: 100% !important;
+  margin: 0 !important;
+}
+
+.instagramEmbed :global(blockquote.instagram-media) {
+  display: grid;
+  place-items: center;
+  min-height: 9.5rem;
+  padding: 1rem;
+  background: #141414;
+  border: 0;
+}
+
+.instagramEmbed :global(blockquote.instagram-media) a {
+  color: rgba(255, 248, 231, 0.72);
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-underline-offset: 0.2em;
+}
+
 @media (min-width: 860px) {
   .stage {
     grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.15fr) minmax(0, 1fr);
@@ -802,12 +840,48 @@
     aspect-ratio: auto;
   }
 
+  .stageWideClips {
+    grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+    grid-template-rows: auto minmax(22rem, auto) auto auto;
+    grid-template-areas:
+      "photo name"
+      "photo bio"
+      "social bio"
+      "clips clips";
+  }
+
+  .clipsWide {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    grid-template-rows: none;
+    height: auto;
+    align-items: start;
+    gap: 1rem;
+    margin-top: 0.5rem;
+  }
+
   .clipsSingle .clipSlot,
   .clipsSingle .clipFrame,
-  .clipsSingle .clipLink {
+  .clipsSingle .clipLink,
+  .clipsWide .clipSlot,
+  .clipsWide .clipFrame,
+  .clipsWide .clipLink {
     height: auto;
     min-height: 9.5rem;
     aspect-ratio: 16 / 9;
+  }
+
+  .clipsWide .clipSlotInstagram {
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+
+  .clipsMixed {
+    grid-template-columns: minmax(0, 3fr) repeat(var(--instagram-count), minmax(0, 2fr));
+  }
+
+  .clipsMixed > li {
+    grid-column: var(--clip-col);
+    grid-row: var(--clip-row);
   }
 }
 

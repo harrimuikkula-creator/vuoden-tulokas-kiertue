@@ -13,7 +13,7 @@ export type Comedian = {
   photo: string | null;
   bio: string;
   socials: SocialLinks;
-  /** YouTube watch or shorts URLs. Omitted on the page when empty. */
+  /** YouTube or Instagram video URLs, at most `MAX_CLIPS`. Omitted on the page when empty. */
   clips: string[];
   /** Extra portraits from the tour app. The first is also `photo`. */
   photos?: string[];
@@ -38,6 +38,16 @@ export function clipToEmbedUrl(url: string): string | null {
   const id = youtubeEmbedId(url);
   return id ? `https://www.youtube.com/embed/${id}` : null;
 }
+
+/** Canonical post/reel URL for Instagram's embed.js, or null for other links. */
+export function instagramPermalink(url: string): string | null {
+  const match = url.match(/instagram\.com\/(?:[\w.]+\/)?(p|reels?|tv)\/([a-zA-Z0-9_-]+)/);
+  if (!match) return null;
+  const kind = match[1] === "reels" ? "reel" : match[1];
+  return `https://www.instagram.com/${kind}/${match[2]}/`;
+}
+
+export const MAX_CLIPS = 4;
 
 const placeholderBio =
   "LUONNOS Bio tulossa. Tämä koomikko on osa Vuoden Tulokas Stand Up -kiertuetta — tarina, linkit ja klipit päivitetään pian.";

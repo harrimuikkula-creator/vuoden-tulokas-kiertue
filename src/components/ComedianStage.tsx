@@ -1,10 +1,16 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { useEffect, useState, type CSSProperties, type KeyboardEvent } from "react";
+import InstagramEmbed from "@/components/InstagramEmbed";
 import TrackedClip from "@/components/TrackedClip";
 import TrackedLink from "@/components/TrackedLink";
-import { clipToEmbedUrl, type Comedian } from "@/data/comedians";
+import {
+  clipToEmbedUrl,
+  instagramPermalink,
+  MAX_CLIPS,
+  type Comedian,
+} from "@/data/comedians";
 import styles from "@/app/page.module.css";
 
 const socialLabels: Record<string, string> = {
@@ -78,7 +84,38 @@ export default function ComedianStage({ comedians }: { comedians: Comedian[] }) 
     string,
     string,
   ][];
-  const clips = comedian.clips.filter((url) => Boolean(url)).slice(0, 2);
+  const clips = comedian.clips
+    .filter((url) => Boolean(url))
+    .slice(0, MAX_CLIPS)
+    .map((url) => ({ url, instagram: instagramPermalink(url) }));
+  const instagramCount = clips.filter((clip) => clip.instagram).length;
+  const videoCount = clips.length - instagramCount;
+  const wideClips = clips.length > 2 || instagramCount > 0;
+  const mixedClips = instagramCount > 0 && videoCount > 0;
+  const stageClass =
+    clips.length === 0
+      ? `${styles.stage} ${styles.stageNoClips}`
+      : wideClips
+        ? `${styles.stage} ${styles.stageWideClips}`
+        : styles.stage;
+  const clipsClass = mixedClips
+    ? `${styles.clips} ${styles.clipsWide} ${styles.clipsMixed}`
+    : wideClips
+      ? `${styles.clips} ${styles.clipsWide}`
+      : clips.length === 1
+        ? `${styles.clips} ${styles.clipsSingle}`
+        : styles.clips;
+  /** Desktop mixed layout: videos stack in column 1, each Instagram embed spans them. */
+  const placements = clips.map(({ instagram }, slot): CSSProperties | undefined => {
+    if (!mixedClips) return undefined;
+    const before = clips.slice(0, slot);
+    if (instagram) {
+      const column = before.filter((clip) => clip.instagram).length + 2;
+      return { "--clip-col": column, "--clip-row": `1 / span ${videoCount}` } as CSSProperties;
+    }
+    const row = before.filter((clip) => !clip.instagram).length + 1;
+    return { "--clip-col": 1, "--clip-row": row } as CSSProperties;
+  });
 
   return (
     <div
@@ -133,7 +170,7 @@ export default function ComedianStage({ comedians }: { comedians: Comedian[] }) 
 
       <article
         key={comedian.id}
-        className={clips.length === 0 ? `${styles.stage} ${styles.stageNoClips}` : styles.stage}
+        className={stageClass}
         id={comedian.id}
         aria-label={comedian.name}
       >
@@ -180,16 +217,25 @@ export default function ComedianStage({ comedians }: { comedians: Comedian[] }) 
         <p className={styles.comedianBio}>{comedian.bio}</p>
         {clips.length > 0 ? (
           <ul
-            className={
-              clips.length === 1 ? `${styles.clips} ${styles.clipsSingle}` : styles.clips
+            className={clipsClass}
+            style={
+              mixedClips ? ({ "--instagram-count": instagramCount } as CSSProperties) : undefined
             }
           >
-            {clips.map((url, slot) => {
-              const embed = clipToEmbedUrl(url);
+            {clips.map(({ url, instagram }, slot) => {
+              const embed = instagram ? null : clipToEmbedUrl(url);
               const label = `Klippi ${slot + 1}`;
               return (
-                <li key={`${comedian.id}-${slot}`} className={styles.clipSlot}>
-                  {embed ? (
+                <li
+                  key={`${comedian.id}-${slot}`}
+                  className={
+                    instagram ? `${styles.clipSlot} ${styles.clipSlotInstagram}` : styles.clipSlot
+                  }
+                  style={placements[slot]}
+                >
+                  {instagram ? (
+                    <InstagramEmbed className={styles.instagramEmbed} permalink={instagram} />
+                  ) : embed ? (
                     <TrackedClip
                       className={styles.clipFrame}
                       embedUrl={embed}
