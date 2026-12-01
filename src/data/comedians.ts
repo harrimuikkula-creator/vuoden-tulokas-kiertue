@@ -13,7 +13,7 @@ export type Comedian = {
   photo: string | null;
   bio: string;
   socials: SocialLinks;
-  /** YouTube watch or shorts URLs. Two slots are shown for every comedian. */
+  /** YouTube watch or shorts URLs. Omitted on the page when empty. */
   clips: string[];
   /** Extra portraits from the tour app. The first is also `photo`. */
   photos?: string[];
