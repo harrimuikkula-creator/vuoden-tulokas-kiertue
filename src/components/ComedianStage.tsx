@@ -15,7 +15,6 @@ const socialLabels: Record<string, string> = {
   youtube: "YouTube",
 };
 
-const clipSlots = [0, 1] as const;
 /** Long enough to read a short intro; a full round of seven takes about a minute. */
 const ROTATE_MS = 9_000;
 
@@ -79,6 +78,7 @@ export default function ComedianStage({ comedians }: { comedians: Comedian[] }) 
     string,
     string,
   ][];
+  const clips = comedian.clips.filter((url) => Boolean(url)).slice(0, 2);
 
   return (
     <div
@@ -131,7 +131,12 @@ export default function ComedianStage({ comedians }: { comedians: Comedian[] }) 
         </ul>
       </div>
 
-      <article key={comedian.id} className={styles.stage} id={comedian.id} aria-label={comedian.name}>
+      <article
+        key={comedian.id}
+        className={clips.length === 0 ? `${styles.stage} ${styles.stageNoClips}` : styles.stage}
+        id={comedian.id}
+        aria-label={comedian.name}
+      >
         <div className={styles.photoWrap}>
           {photo ? (
             <Image
@@ -173,45 +178,48 @@ export default function ComedianStage({ comedians }: { comedians: Comedian[] }) 
         )}
         <h3 className={styles.comedianName}>{comedian.name}</h3>
         <p className={styles.comedianBio}>{comedian.bio}</p>
-        <ul className={styles.clips}>
-          {clipSlots.map((slot) => {
-            const url = comedian.clips[slot];
-            const embed = url ? clipToEmbedUrl(url) : null;
-            const label = `Klippi ${slot + 1}`;
-            return (
-              <li key={label} className={styles.clipSlot}>
-                {embed ? (
-                  <TrackedClip
-                    className={styles.clipFrame}
-                    embedUrl={embed}
-                    sourceUrl={url}
-                    title={`${comedian.name}, ${label}`}
-                    comedianName={comedian.name}
-                    comedianId={comedian.id}
-                    clipLabel={label}
-                  />
-                ) : url ? (
-                  <TrackedLink
-                    className={styles.clipLink}
-                    href={url}
-                    kind="clip"
-                    label={`${comedian.name} · ${label}`}
-                    meta={{
-                      comedian: comedian.name,
-                      comedianId: comedian.id,
-                      clip: label,
-                      platform: "Video",
-                    }}
-                  >
-                    Katso video
-                  </TrackedLink>
-                ) : (
-                  <p className={styles.clipPending}>LUONNOS {label} · tulossa</p>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        {clips.length > 0 ? (
+          <ul
+            className={
+              clips.length === 1 ? `${styles.clips} ${styles.clipsSingle}` : styles.clips
+            }
+          >
+            {clips.map((url, slot) => {
+              const embed = clipToEmbedUrl(url);
+              const label = `Klippi ${slot + 1}`;
+              return (
+                <li key={`${comedian.id}-${slot}`} className={styles.clipSlot}>
+                  {embed ? (
+                    <TrackedClip
+                      className={styles.clipFrame}
+                      embedUrl={embed}
+                      sourceUrl={url}
+                      title={`${comedian.name}, ${label}`}
+                      comedianName={comedian.name}
+                      comedianId={comedian.id}
+                      clipLabel={label}
+                    />
+                  ) : (
+                    <TrackedLink
+                      className={styles.clipLink}
+                      href={url}
+                      kind="clip"
+                      label={`${comedian.name} · ${label}`}
+                      meta={{
+                        comedian: comedian.name,
+                        comedianId: comedian.id,
+                        clip: label,
+                        platform: "Video",
+                      }}
+                    >
+                      Katso video
+                    </TrackedLink>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
       </article>
     </div>
   );

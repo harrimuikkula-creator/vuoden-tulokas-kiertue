@@ -636,6 +636,14 @@
   animation: rise-in 0.35s ease-out;
 }
 
+.stageNoClips {
+  grid-template-areas:
+    "photo"
+    "social"
+    "name"
+    "bio";
+}
+
 .photoWrap {
   grid-area: photo;
   position: relative;
@@ -732,7 +740,6 @@
   aspect-ratio: 16 / 9;
 }
 
-.clipPending,
 .clipLink {
   display: grid;
   place-items: center;
@@ -743,9 +750,6 @@
   font-size: 0.85rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-}
-
-.clipLink {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
@@ -771,18 +775,39 @@
     min-height: 0;
   }
 
+  .stageNoClips {
+    grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+    grid-template-areas:
+      "photo name"
+      "photo bio"
+      "social bio";
+  }
+
   .clips {
     grid-template-rows: 1fr 1fr;
     height: 100%;
   }
 
+  .clipsSingle {
+    grid-template-rows: auto;
+    height: auto;
+    align-content: start;
+  }
+
   .clipSlot,
   .clipFrame,
-  .clipPending,
   .clipLink {
     min-height: 0;
     height: 100%;
     aspect-ratio: auto;
+  }
+
+  .clipsSingle .clipSlot,
+  .clipsSingle .clipFrame,
+  .clipsSingle .clipLink {
+    height: auto;
+    min-height: 9.5rem;
+    aspect-ratio: 16 / 9;
   }
 }
 
