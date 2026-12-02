@@ -27,7 +27,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: "Vuoden Tulokas Stand Up -kiertue",
   description:
-    "LUONNOS Seitsemän koomikkoa, kaksi keikkaa — Vuoden Tulokas Stand Up -kiertue. Liput ja teaser tulossa.",
+    "Seitsemän koomikkoa. Vuoden Tulokas Stand Up -kiertue.",
   icons: {
     icon: [
       { url: "/vtsk.png", type: "image/png", sizes: "32x32" },

@@ -11,6 +11,7 @@ import {
   MAX_CLIPS,
   type Comedian,
 } from "@/data/comedians";
+import { isDraftText } from "@/lib/draftText";
 import styles from "@/app/page.module.css";
 
 const socialLabels: Record<string, string> = {
@@ -210,11 +211,11 @@ export default function ComedianStage({ comedians }: { comedians: Comedian[] }) 
               </li>
             ))}
           </ul>
-        ) : (
-          <p className={styles.socialNote}>LUONNOS Some tulossa</p>
-        )}
+        ) : null}
         <h3 className={styles.comedianName}>{comedian.name}</h3>
-        <p className={styles.comedianBio}>{comedian.bio}</p>
+        {comedian.bio && !isDraftText(comedian.bio) ? (
+          <p className={styles.comedianBio}>{comedian.bio}</p>
+        ) : null}
         {clips.length > 0 ? (
           <ul
             className={clipsClass}

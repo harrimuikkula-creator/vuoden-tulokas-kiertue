@@ -1,4 +1,5 @@
 import { comedians, MAX_CLIPS, type Comedian } from "@/data/comedians";
+import { isDraftText } from "@/lib/draftText";
 
 /**
  * Public web config for StandUppApp. The key is the same client key already
@@ -157,8 +158,13 @@ export async function fetchPublicCast(): Promise<PublicCast | null> {
 export async function loadSiteComedians(): Promise<Comedian[]> {
   try {
     const cast = await fetchPublicCast();
-    return applyPublicCast(comedians, cast);
+    return applyPublicCast(comedians, cast).map(withoutDraftBio);
   } catch {
-    return comedians;
+    return comedians.map(withoutDraftBio);
   }
+}
+
+function withoutDraftBio(person: Comedian): Comedian {
+  if (!isDraftText(person.bio)) return person;
+  return { ...person, bio: "" };
 }

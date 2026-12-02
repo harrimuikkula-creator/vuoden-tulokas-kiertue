@@ -2,6 +2,7 @@ import { defaultSiteCopy, siteCopyKeys, type SiteCopy } from "@/data/siteCopy";
 import { quotes as fallbackQuotes, type Quote } from "@/data/quotes";
 import { shows as fallbackShows, type Show } from "@/data/shows";
 import { tour } from "@/data/tour";
+import { isDraftText, publicText } from "@/lib/draftText";
 import { fetchRawSheets } from "@/lib/sheets";
 
 export type SiteContent = {
@@ -82,10 +83,11 @@ function parseQuotes(rows: Record<string, string>[] | null): Quote[] {
       return {
         id: `q${index + 1}`,
         text,
-        attribution,
-        placeholder: text.startsWith("LUONNOS") || attribution.startsWith("LUONNOS"),
+        attribution: publicText(attribution),
+        placeholder: isDraftText(text) || isDraftText(attribution),
       } satisfies Quote;
-    });
+    })
+    .filter((quote) => quote.text && !isDraftText(quote.text));
 
   return parsed.length > 0 ? parsed : [...fallbackQuotes];
 }
@@ -117,6 +119,15 @@ export async function getSiteContent(): Promise<SiteContent> {
     copy.tourStory = tour.story;
     copy.teaserVideoUrl = tour.teaserVideoUrl;
   }
+
+  (Object.keys(copy) as (keyof SiteCopy)[]).forEach((key) => {
+    const value = copy[key];
+    if (typeof value === "string") copy[key] = publicText(value);
+  });
+  if (!copy.metaDescription) {
+    copy.metaDescription = "Seitsemän koomikkoa. Vuoden Tulokas Stand Up -kiertue.";
+  }
+  quotes = quotes.filter((quote) => quote.text && !isDraftText(quote.text));
 
   return {
     copy,

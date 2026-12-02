@@ -88,9 +88,11 @@ export default async function Home() {
         <section className={`${styles.section} ${styles.teaser}`} id="tarina">
           <div className={`${styles.sectionInner} ${styles.teaserGrid}`}>
             <div>
-              <p className={styles.sectionEyebrow}>{copy.storyEyebrow}</p>
-              <h2 className={styles.sectionTitle}>{copy.storyTitle}</h2>
-              <p className={styles.sectionLead}>{copy.tourStory}</p>
+              {copy.storyEyebrow ? (
+                <p className={styles.sectionEyebrow}>{copy.storyEyebrow}</p>
+              ) : null}
+              {copy.storyTitle ? <h2 className={styles.sectionTitle}>{copy.storyTitle}</h2> : null}
+              {copy.tourStory ? <p className={styles.sectionLead}>{copy.tourStory}</p> : null}
             </div>
             <div>
               {teaserVideoUrl ? (
@@ -117,28 +119,34 @@ export default async function Home() {
           </div>
         </section>
 
-        <section className={`${styles.section} ${styles.quotes}`} id="arvostelut">
-          <div className={styles.sectionInner}>
-            <p className={styles.sectionEyebrow}>{copy.quotesEyebrow}</p>
-            <h2 className={styles.sectionTitle}>{copy.quotesTitle}</h2>
-            <ul className={styles.quoteList}>
-              {quotes.map((quote) => (
-                <li key={quote.id} className={styles.quoteItem}>
-                  <blockquote>
-                    <p className={styles.quoteText}>{quote.text}</p>
-                    <footer className={styles.quoteAttr}>{quote.attribution}</footer>
-                  </blockquote>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
+        {quotes.length > 0 ? (
+          <section className={`${styles.section} ${styles.quotes}`} id="arvostelut">
+            <div className={styles.sectionInner}>
+              {copy.quotesEyebrow ? (
+                <p className={styles.sectionEyebrow}>{copy.quotesEyebrow}</p>
+              ) : null}
+              {copy.quotesTitle ? <h2 className={styles.sectionTitle}>{copy.quotesTitle}</h2> : null}
+              <ul className={styles.quoteList}>
+                {quotes.map((quote) => (
+                  <li key={quote.id} className={styles.quoteItem}>
+                    <blockquote>
+                      <p className={styles.quoteText}>{quote.text}</p>
+                      {quote.attribution ? (
+                        <footer className={styles.quoteAttr}>{quote.attribution}</footer>
+                      ) : null}
+                    </blockquote>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        ) : null}
 
         <section className={`${styles.section} ${styles.shows}`} id="keikat">
           <div className={styles.sectionInner}>
             <p className={styles.sectionEyebrow}>{copy.showsEyebrow}</p>
             <h2 className={styles.sectionTitle}>{copy.showsTitle}</h2>
-            <p className={styles.sectionLead}>{copy.showsLead}</p>
+            {copy.showsLead ? <p className={styles.sectionLead}>{copy.showsLead}</p> : null}
             <ul className={styles.showList}>
               {shows.map((show) => (
                 <li key={show.id} className={styles.showRow}>
@@ -177,7 +185,7 @@ export default async function Home() {
           <div className={styles.sectionInner}>
             <p className={styles.sectionEyebrow}>{copy.comediansEyebrow}</p>
             <h2 className={styles.sectionTitle}>{copy.comediansTitle}</h2>
-            <p className={styles.sectionLead}>{copy.comediansLead}</p>
+            {copy.comediansLead ? <p className={styles.sectionLead}>{copy.comediansLead}</p> : null}
             <ComedianStage comedians={lineup} />
           </div>
         </section>
