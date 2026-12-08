@@ -63,7 +63,7 @@ export const defaultSiteCopy: SiteCopy = {
   ticketLabel: "Liput",
   ticketSoon: "Liput tulossa",
   comediansEyebrow: "Koomikot",
-  comediansTitle: "Lavalla",
-  comediansLead: "Seitsemän koomikkoa — bios, some ja klipit päivittyvät...",
+  comediansTitle: "Ketä me olemme",
+  comediansLead: "",
   teaserVideoUrl: null,
 };

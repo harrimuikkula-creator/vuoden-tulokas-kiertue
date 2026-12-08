@@ -551,6 +551,10 @@
   background: var(--cream-warm);
 }
 
+.comedians .sectionTitle {
+  margin-bottom: 2rem;
+}
+
 .comedianDeck {
   display: grid;
   gap: 1.15rem;
