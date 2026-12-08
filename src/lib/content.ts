@@ -127,6 +127,9 @@ export async function getSiteContent(): Promise<SiteContent> {
   if (!copy.metaDescription) {
     copy.metaDescription = "Seitsemän koomikkoa. Vuoden Tulokas Stand Up -kiertue.";
   }
+  // Comedians intro is fixed: heading only, no lead from the Site sheet.
+  copy.comediansTitle = defaultSiteCopy.comediansTitle;
+  copy.comediansLead = "";
   quotes = quotes.filter((quote) => quote.text && !isDraftText(quote.text));
 
   return {

@@ -185,7 +185,6 @@ export default async function Home() {
           <div className={styles.sectionInner}>
             <p className={styles.sectionEyebrow}>{copy.comediansEyebrow}</p>
             <h2 className={styles.sectionTitle}>{copy.comediansTitle}</h2>
-            {copy.comediansLead ? <p className={styles.sectionLead}>{copy.comediansLead}</p> : null}
             <ComedianStage comedians={lineup} />
           </div>
         </section>
