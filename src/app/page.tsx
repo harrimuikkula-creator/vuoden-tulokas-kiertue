@@ -148,35 +148,42 @@ export default async function Home() {
             <h2 className={styles.sectionTitle}>{copy.showsTitle}</h2>
             {copy.showsLead ? <p className={styles.sectionLead}>{copy.showsLead}</p> : null}
             <ul className={styles.showList}>
-              {shows.map((show) => (
-                <li key={show.id} className={styles.showRow}>
-                  <time className={styles.showDate} dateTime={show.dateIso}>
-                    {show.date}
-                  </time>
-                  <div>
-                    <p className={styles.showVenue}>{show.venue}</p>
-                    <p className={styles.showCity}>{show.city}</p>
-                  </div>
-                  {show.ticketUrl ? (
-                    <TrackedLink
-                      className={styles.ticketBtn}
-                      href={show.ticketUrl}
-                      kind="ticket"
-                      label={`${show.venue}, ${show.city}`}
-                      meta={{
-                        city: show.city,
-                        venue: show.venue,
-                        date: show.date,
-                        showId: show.id,
-                      }}
-                    >
-                      {copy.ticketLabel}
-                    </TrackedLink>
-                  ) : (
-                    <span className={styles.ticketSoon}>{copy.ticketSoon}</span>
-                  )}
-                </li>
-              ))}
+              {shows.map((show) => {
+                const city = show.city.trim();
+                const venue = show.venue.trim();
+                const heading = city || venue;
+                const detail = city && venue ? venue : "";
+
+                return (
+                  <li key={show.id} className={styles.showRow}>
+                    <time className={styles.showDate} dateTime={show.dateIso}>
+                      {show.date}
+                    </time>
+                    <div className={styles.showPlace}>
+                      {heading ? <h3 className={styles.showCity}>{heading}</h3> : null}
+                      {detail ? <p className={styles.showVenue}>{detail}</p> : null}
+                    </div>
+                    {show.ticketUrl ? (
+                      <TrackedLink
+                        className={styles.ticketBtn}
+                        href={show.ticketUrl}
+                        kind="ticket"
+                        label={`${show.venue}, ${show.city}`}
+                        meta={{
+                          city: show.city,
+                          venue: show.venue,
+                          date: show.date,
+                          showId: show.id,
+                        }}
+                      >
+                        {copy.ticketLabel}
+                      </TrackedLink>
+                    ) : (
+                      <span className={styles.ticketSoon}>{copy.ticketSoon}</span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </div>
         </section>

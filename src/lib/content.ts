@@ -4,6 +4,7 @@ import { shows as fallbackShows, type Show } from "@/data/shows";
 import { tour } from "@/data/tour";
 import { isDraftText, publicText } from "@/lib/draftText";
 import { fetchRawSheets } from "@/lib/sheets";
+import { resolveShowPlace } from "@/lib/showPlace";
 
 export type SiteContent = {
   copy: SiteCopy;
@@ -47,12 +48,16 @@ function parseShows(rows: Record<string, string>[] | null): Show[] {
   if (!rows || rows.length === 0) return [...fallbackShows];
 
   const parsed = rows
-    .filter((row) => (row.date ?? "").trim() || (row.venue ?? "").trim())
+    .filter(
+      (row) =>
+        (row.date ?? "").trim() ||
+        (row.venue ?? "").trim() ||
+        (row.city ?? "").trim(),
+    )
     .map((row, index) => {
       const date = (row.date ?? "").trim();
       const dateIso = (row.dateIso ?? "").trim();
-      const venue = (row.venue ?? "").trim();
-      const city = (row.city ?? "").trim();
+      const { venue, city } = resolveShowPlace(row.venue ?? "", row.city ?? "");
       const ticket = (row.ticketUrl ?? "").trim();
       const id =
         dateIso && city
