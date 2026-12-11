@@ -1,4 +1,4 @@
-export type SiteClickKind = "ticket" | "social" | "clip";
+export type SiteClickKind = "ticket" | "social" | "clip" | "comedian" | "button";
 
 export type SiteClickPayload = {
   kind: SiteClickKind;
@@ -18,6 +18,9 @@ const recentClientClicks = new Map<string, number>();
 export function trackSiteClick(event: SiteClickPayload) {
   if (typeof window === "undefined") return;
 
+  const path = window.location.pathname;
+  if (path === "/tilastot" || path.startsWith("/tilastot/")) return;
+
   const host = window.location.hostname;
   if (host === "localhost" || host === "127.0.0.1") return;
 
@@ -35,6 +38,7 @@ export function trackSiteClick(event: SiteClickPayload) {
     href,
     meta: sanitizeMeta(event.meta),
     pageUrl: window.location.href.slice(0, 500),
+    referrer: (document.referrer || "").slice(0, 500),
   };
 
   const endpoints = ["/.netlify/functions/site-click", "/api/site-click"];

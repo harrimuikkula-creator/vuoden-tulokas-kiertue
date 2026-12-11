@@ -56,20 +56,31 @@ Tyhjä solu `Site`-välilehdellä säilyttää sivuston oletustekstin.
 Lisää Site configuration → Environment variables:
 
 - `GOOGLE_SHEETS_ID` = `161_R11bCnYHRPKTPAAfYlj7dz2fDUlt0WoX2DXyTaPI`
-- `DISCORD_WEBHOOK_URL` = Discord-kanavan webhook-URL (pakollinen kävijäilmoituksiin)
+- `ANALYTICS_PASSWORD` = salasana tilastosivulle `/tilastot` (pakollinen, jotta sivu aukeaa)
+- `DISCORD_WEBHOOK_URL` = Discord-kanavan webhook-URL (valinnainen ilmoitus käynneistä ja klikeistä)
 - `DISCORD_MENTION` = valinnainen maininta, esim. `<@DISCORD_USER_ID>`
+- `DISCORD_NOTIFICATIONS` = `false` hiljentää Discord-ilmoitukset, vaikka webhook olisi asetettu
 
-Käyntilaskuri käyttää Netlify Blobsia automaattisesti. Firebase-avaimet ovat vain varalla.
+Käynnit ja klikit tallentuvat Netlify Blobs -varastoon. Firebase-avaimet ovat vain vanhan käyntilaskurin varalla.
+
+## Tilastot
+
+Avaa sivuston osoite ja lisää polku `/tilastot`, esimerkiksi [https://standuptulokkaat.fi/tilastot](https://standuptulokkaat.fi/tilastot).
+
+Sivu kysyy salasanan (`ANALYTICS_PASSWORD`). Näkymässä on käynnit ja eri kävijät päivittäin, suosituimmat sivut, klikatut kohteet, koomikot, lippuklikit keikoittain, tulolähteet ja laitteet. Aikaväli on 7 päivää, 30 päivää tai koko aika. **Lataa CSV** vie tapahtumat taulukkoon.
+
+Kävijätunniste on salattu tiiviste. IP-osoitetta ei tallenneta tilastoihin.
 
 ## Kävijäseuranta (Discord)
 
-Sama malli kuin yrityskoomikko-sivustolla: tuotantokäynnit lähettävät lyhyen Discord-ilmoituksen (paikka, laite, tuloreitti, käyntimäärä). Lisäksi lippu- ja someklikit lähettävät oman ilmoituksen. Localhostia ei seurata. Bottikäynnit suodatetaan.
+Selain lähettää käynnistä ja klikistä lyhyen pyynnön palvelimelle (`/.netlify/functions/site-pulse` ja `site-click`, varalla Nextin `/api`-reitit). Palvelin suodattaa botit, tallentaa tapahtuman ja — jos webhook on asetettu — lähettää Discord-viestin. Webhook-osoite ei ole julkisessa JavaScriptissä. Ilman webhookia tapahtuma tallentuu silti, eikä sivusto kaadu vaikka tallennus epäonnistuisi. Localhostia ei seurata.
 
-1. Helpoin: kopioi `DISCORD_WEBHOOK_URL` yrityskoomikko-sivuston Netlify-envistä  
-   **tai** Discord → kanava → Integrations → Webhooks → New Webhook → kopioi URL
+1. Discord → kanava → Integrations → Webhooks → New Webhook → kopioi URL  
+   tai kopioi `DISCORD_WEBHOOK_URL` yrityskoomikko-sivuston Netlify-envistä
 2. Lisää URL tämän sivuston Netlify-enviin (`DISCORD_WEBHOOK_URL`) ja `.env.local`-tiedostoon
-3. Pushaa / triggeröi Netlify-deploy
-4. Avaa live-sivusto (ei localhost) — Discordiin pitäisi tulla ilmoitus
+3. Aseta `ANALYTICS_PASSWORD`, jotta `/tilastot` aukeaa
+4. Pushaa / triggeröi Netlify-deploy
+5. Avaa live-sivusto (ei localhost). Discordiin tulee ilmoitus, jos webhook on käytössä, ja `/tilastot` näyttää käynnit
 
 ## Koodissa pysyvä sisältö
 

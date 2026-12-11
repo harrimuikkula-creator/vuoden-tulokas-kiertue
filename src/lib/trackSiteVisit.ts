@@ -9,6 +9,9 @@ let requestedThisPage = false;
 export function trackSiteVisit() {
   if (typeof window === "undefined" || requestedThisPage) return;
 
+  const path = window.location.pathname;
+  if (path === "/tilastot" || path.startsWith("/tilastot/")) return;
+
   const host = window.location.hostname;
   if (host === "localhost" || host === "127.0.0.1") return;
 

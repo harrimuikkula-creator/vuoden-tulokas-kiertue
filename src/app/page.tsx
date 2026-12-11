@@ -2,6 +2,7 @@ import Image from "next/image";
 import type { Metadata } from "next";
 import ComedianStage from "@/components/ComedianStage";
 import TrackedLink from "@/components/TrackedLink";
+import { SITE_CLICK_ATTR, siteClickDataAttr } from "@/lib/trackSiteClick";
 import { getSiteContent } from "@/lib/content";
 import { loadSiteComedians } from "@/lib/publicCast";
 import styles from "./page.module.css";
@@ -36,10 +37,30 @@ export default async function Home() {
       <header className={styles.hero}>
         <nav className={styles.topBar} aria-label="Päänavigaatio">
           <div className={styles.ctaGroup}>
-            <a className={styles.ctaPrimary} href="#keikat">
+            <a
+              className={styles.ctaPrimary}
+              href="#keikat"
+              {...{
+                [SITE_CLICK_ATTR]: siteClickDataAttr({
+                  kind: "button",
+                  label: copy.navShows,
+                  href: "#keikat",
+                }),
+              }}
+            >
               {copy.navShows}
             </a>
-            <a className={styles.ctaSecondary} href="#koomikot">
+            <a
+              className={styles.ctaSecondary}
+              href="#koomikot"
+              {...{
+                [SITE_CLICK_ATTR]: siteClickDataAttr({
+                  kind: "button",
+                  label: copy.navComedians,
+                  href: "#koomikot",
+                }),
+              }}
+            >
               {copy.navComedians}
             </a>
           </div>

@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  getDiscordWebhookUrl,
-  postDiscordEmbed,
-} from "@/lib/sitePulse/discordWebhook";
+import { discordNotificationsEnabled } from "@/lib/analytics/engine.mjs";
+import { storeClick } from "@/lib/analytics/store.mjs";
+import { postDiscordEmbed } from "@/lib/sitePulse/discordWebhook";
 
 export const runtime = "nodejs";
 
@@ -10,7 +9,13 @@ export const runtime = "nodejs";
  * Fallback for local/Next-only deploys.
  * Netlify production uses netlify/functions/site-click.mjs (with Blobs totals).
  */
-const ALLOWED_KINDS = new Set(["ticket", "social", "clip"]);
+const ALLOWED_KINDS = new Set([
+  "ticket",
+  "social",
+  "clip",
+  "comedian",
+  "button",
+]);
 const DEDUPE_MS = 45 * 1000;
 const recentClicks = new Map<string, number>();
 
@@ -293,6 +298,7 @@ function readBody(raw: string) {
     label: String(parsed.label || "").slice(0, 200),
     href: String(parsed.href || "").slice(0, 500),
     pageUrl: String(parsed.pageUrl || "").slice(0, 500),
+    referrer: String(parsed.referrer || "").slice(0, 500),
     meta,
   };
 }
@@ -394,10 +400,6 @@ export async function OPTIONS() {
 
 export async function POST(request: NextRequest) {
   try {
-    if (!getDiscordWebhookUrl()) {
-      return json(503, { error: "Discord webhook not configured" });
-    }
-
     const client = readBody(await request.text());
     if (!ALLOWED_KINDS.has(client.kind)) {
       return json(400, { error: "Unsupported click kind" });
@@ -416,14 +418,36 @@ export async function POST(request: NextRequest) {
     }
     recentClicks.set(dedupeKey, now + DEDUPE_MS);
 
-    const stats = incrementMemory(client);
-    const alert = buildAlert(client, stats);
-    const discordOk = await postDiscordEmbed(alert);
-    if (!discordOk) {
-      return json(502, { error: "Discord webhook failed" });
+    const userAgent = headers["user-agent"] || "";
+    try {
+      await storeClick({
+        kind: client.kind,
+        label: client.label,
+        href: client.href,
+        meta: client.meta,
+        pageUrl: client.pageUrl,
+        referrer: client.referrer,
+        userAgent,
+        headers,
+        ip,
+      });
+    } catch (storeError) {
+      console.warn("site-click: analytics store failed", storeError);
     }
 
-    return json(200, { ok: true, discord: true, totals: stats.totals });
+    const legacyKind =
+      client.kind === "ticket" || client.kind === "social" || client.kind === "clip";
+    const stats = legacyKind ? incrementMemory(client) : memoryStats;
+    let discordOk = false;
+    if (legacyKind && discordNotificationsEnabled()) {
+      try {
+        discordOk = await postDiscordEmbed(buildAlert(client, stats));
+      } catch (discordError) {
+        console.warn("site-click: discord failed", discordError);
+      }
+    }
+
+    return json(200, { ok: true, discord: discordOk, totals: stats.totals });
   } catch (error) {
     console.error("site-click failed", error);
     return json(500, {

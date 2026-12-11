@@ -1,7 +1,6 @@
-import {
-  getDiscordWebhookUrl,
-  postDiscordEmbed,
-} from './lib/discordWebhook.mjs'
+import { discordNotificationsEnabled } from '../../src/lib/analytics/engine.mjs'
+import { storeClick } from '../../src/lib/analytics/store.mjs'
+import { postDiscordEmbed } from './lib/discordWebhook.mjs'
 import {
   formatComedianTable,
   formatPlatformTable,
@@ -9,7 +8,7 @@ import {
   incrementClickStats,
 } from './lib/clickStats.mjs'
 
-const ALLOWED_KINDS = new Set(['ticket', 'social', 'clip'])
+const ALLOWED_KINDS = new Set(['ticket', 'social', 'clip', 'comedian', 'button'])
 const DEDUPE_MS = 45 * 1000
 const recentClicks = new Map()
 
@@ -74,6 +73,7 @@ function readBody(raw) {
     label: String(parsed.label || '').slice(0, 200),
     href: String(parsed.href || '').slice(0, 500),
     pageUrl: String(parsed.pageUrl || '').slice(0, 500),
+    referrer: String(parsed.referrer || '').slice(0, 500),
     meta,
   }
 }
@@ -186,10 +186,6 @@ export default async (req) => {
   }
 
   try {
-    if (!getDiscordWebhookUrl()) {
-      return json(503, { error: 'Discord webhook not configured' })
-    }
-
     const client = readBody(await req.text())
     if (!ALLOWED_KINDS.has(client.kind)) {
       return json(400, { error: 'Unsupported click kind' })
@@ -208,24 +204,53 @@ export default async (req) => {
     }
     recentClicks.set(dedupeKey, now + DEDUPE_MS)
 
-    const stats = await incrementClickStats({
-      kind: client.kind,
-      comedian: client.meta.comedian || '',
-      platform: client.meta.platform || client.meta.clip || '',
-      venue: client.meta.venue || '',
-      city: client.meta.city || '',
-      showLabel: client.label || '',
-    })
+    const userAgent = headers['user-agent'] || ''
+    try {
+      await storeClick({
+        kind: client.kind,
+        label: client.label,
+        href: client.href,
+        meta: client.meta,
+        pageUrl: client.pageUrl,
+        referrer: client.referrer,
+        userAgent,
+        headers,
+        ip,
+      })
+    } catch (storeError) {
+      console.warn('site-click: analytics store failed', storeError)
+    }
 
-    const alert = buildAlert(client, stats)
-    const discordOk = await postDiscordEmbed(alert)
-    if (!discordOk) {
-      return json(502, { error: 'Discord webhook failed' })
+    const legacyKind =
+      client.kind === 'ticket' || client.kind === 'social' || client.kind === 'clip'
+    let stats = null
+    if (legacyKind) {
+      try {
+        stats = await incrementClickStats({
+          kind: client.kind,
+          comedian: client.meta.comedian || '',
+          platform: client.meta.platform || client.meta.clip || '',
+          venue: client.meta.venue || '',
+          city: client.meta.city || '',
+          showLabel: client.label || '',
+        })
+      } catch (statsError) {
+        console.warn('site-click: click totals failed', statsError)
+      }
+    }
+
+    let discordOk = false
+    if (legacyKind && stats && discordNotificationsEnabled()) {
+      try {
+        discordOk = await postDiscordEmbed(buildAlert(client, stats))
+      } catch (discordError) {
+        console.warn('site-click: discord failed', discordError)
+      }
     }
 
     return json(200, {
       ok: true,
-      discord: true,
+      discord: discordOk,
       totals: stats?.totals || null,
     })
   } catch (error) {
