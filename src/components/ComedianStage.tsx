@@ -12,6 +12,7 @@ import {
   type Comedian,
 } from "@/data/comedians";
 import { isDraftText } from "@/lib/draftText";
+import { trackSiteClick } from "@/lib/trackSiteClick";
 import styles from "@/app/page.module.css";
 
 const socialLabels: Record<string, string> = {
@@ -159,7 +160,15 @@ export default function ComedianStage({ comedians }: { comedians: Comedian[] }) 
                   className={active ? styles.comedianPickActive : styles.comedianPick}
                   aria-current={active ? "true" : undefined}
                   aria-label={person.name}
-                  onClick={() => show(personIndex)}
+                  onClick={() => {
+                    trackSiteClick({
+                      kind: "comedian",
+                      label: person.name,
+                      href: `#${person.id}`,
+                      meta: { comedian: person.name, comedianId: person.id },
+                    });
+                    show(personIndex);
+                  }}
                 >
                   {person.initials}
                 </button>

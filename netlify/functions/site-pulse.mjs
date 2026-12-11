@@ -1,3 +1,5 @@
+import { discordNotificationsEnabled } from '../../src/lib/analytics/engine.mjs'
+import { storePageview } from '../../src/lib/analytics/store.mjs'
 import { incrementVisitCount } from './lib/visitCounter.mjs'
 import {
   evaluateVisitDedupe,
@@ -5,10 +7,7 @@ import {
   markHumanVisitAlerted,
   readClientIp,
 } from './lib/visitDedupe.mjs'
-import {
-  getDiscordWebhookUrl,
-  postDiscordEmbed,
-} from './lib/discordWebhook.mjs'
+import { postDiscordEmbed } from './lib/discordWebhook.mjs'
 import { buildVisitAlert, classifyVisitor, readGeo, visitPlace } from './lib/visitSummary.mjs'
 
 function json(statusCode, body) {
@@ -94,8 +93,13 @@ export default async (req, context) => {
       trustHuman: trustHuman && !visitor.bot && !visitor.uncertain,
     })
 
-    // Bots, uncertain beacons, and thin bot→Chrome twins: no Discord / no counter.
-    if (visitor.bot || visitor.uncertain || dedupe.skipCount) {
+    // Bots and thin bot→Chrome twins are dropped. A repeat human visit is stored
+    // for the dashboard, but it does not ping Discord again.
+    const humanDuplicate = dedupe.reason === 'duplicate-ip'
+    const ignoreVisit =
+      visitor.bot || visitor.uncertain || (dedupe.skipCount && !humanDuplicate)
+
+    if (ignoreVisit) {
       return json(200, {
         ok: true,
         totalVisits: null,
@@ -107,14 +111,28 @@ export default async (req, context) => {
       })
     }
 
-    let stats = null
     try {
-      stats = await incrementVisitCount(visitPlace(geo))
-    } catch (counterError) {
-      console.warn('site-pulse: visit counter failed', counterError)
+      await storePageview({
+        pageUrl: client.pageUrl,
+        referrer: client.referrer,
+        userAgent,
+        headers,
+        ip,
+      })
+    } catch (storeError) {
+      console.warn('site-pulse: analytics store failed', storeError)
     }
 
-    if (dedupe.skipDiscord) {
+    let stats = null
+    if (!humanDuplicate && !dedupe.skipCount) {
+      try {
+        stats = await incrementVisitCount(visitPlace(geo))
+      } catch (counterError) {
+        console.warn('site-pulse: visit counter failed', counterError)
+      }
+    }
+
+    if (humanDuplicate || dedupe.skipDiscord) {
       return json(200, {
         ok: true,
         totalVisits: stats?.totalVisits ?? null,
@@ -124,29 +142,36 @@ export default async (req, context) => {
       })
     }
 
-    const alert = buildVisitAlert({
-      totalVisits: stats?.totalVisits ?? null,
-      countries: stats?.countries ?? null,
-      cities: stats?.cities ?? null,
-      pageUrl: client.pageUrl,
-      referrer: client.referrer,
-      siteLanguage: client.siteLanguage,
-      screen: client.screen,
-      returning: client.returning,
-      userAgent,
-      automation: client.automation,
-      acceptLanguage,
-      headers,
-      geo,
-    })
+    let discordOk = false
+    if (discordNotificationsEnabled()) {
+      const alert = buildVisitAlert({
+        totalVisits: stats?.totalVisits ?? null,
+        countries: stats?.countries ?? null,
+        cities: stats?.cities ?? null,
+        pageUrl: client.pageUrl,
+        referrer: client.referrer,
+        siteLanguage: client.siteLanguage,
+        screen: client.screen,
+        returning: client.returning,
+        userAgent,
+        automation: client.automation,
+        acceptLanguage,
+        headers,
+        geo,
+      })
 
-    const discordOk = await postDiscordEmbed(alert)
-    if (discordOk) {
-      await markHumanVisitAlerted(ip)
-    }
-
-    if (!discordOk && !getDiscordWebhookUrl()) {
-      return json(503, { error: 'Discord webhook not configured' })
+      try {
+        discordOk = await postDiscordEmbed(alert)
+      } catch (discordError) {
+        console.warn('site-pulse: discord failed', discordError)
+      }
+      if (discordOk) {
+        try {
+          await markHumanVisitAlerted(ip)
+        } catch (markError) {
+          console.warn('site-pulse: dedupe mark failed', markError)
+        }
+      }
     }
 
     return json(200, {

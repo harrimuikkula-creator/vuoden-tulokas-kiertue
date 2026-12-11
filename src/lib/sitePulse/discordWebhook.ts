@@ -1,3 +1,5 @@
+import { isDiscordMuted } from "@/lib/analytics/engine.mjs";
+
 /**
  * Server-only Discord webhook helpers.
  * Prefer non-public env vars so the URL is never baked into the browser bundle.
@@ -35,11 +37,10 @@ export async function postDiscordEmbed({
   fields?: DiscordField[];
   footerText?: string;
 }) {
+  if (isDiscordMuted()) return false;
+
   const webhookUrl = getDiscordWebhookUrl();
-  if (!webhookUrl) {
-    console.warn("discord: webhook URL not configured");
-    return false;
-  }
+  if (!webhookUrl) return false;
 
   const mention = getDiscordMention();
   const timestamp = new Date().toISOString();
