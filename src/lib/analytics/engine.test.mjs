@@ -207,6 +207,58 @@ test("aggregate counts visits, uniques, clicks and fills the range", () => {
   assert.equal(all.startDay, "2026-12-10");
 });
 
+test("country filter keeps Finland and drops foreign visits", () => {
+  const finland = buildPageviewEvent({
+    pageUrl: "https://standuptulokkaat.fi/",
+    userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile",
+    ip: "203.0.113.8",
+    salt: "suola",
+    now: NOW,
+    geo: { city: "Tampere", country: { code: "FI", name: "Finland" } },
+  });
+  const abroad = buildPageviewEvent({
+    pageUrl: "https://standuptulokkaat.fi/",
+    userAgent: "Mozilla/5.0 (Windows NT 10.0)",
+    ip: "198.51.100.9",
+    salt: "suola",
+    now: NOW,
+    geo: { city: "Ashburn", country: { code: "US", name: "United States" } },
+  });
+  const ticket = buildClickEvent({
+    kind: "ticket",
+    label: "Savoy, Helsinki",
+    href: "https://liput.example/savoy",
+    meta: { city: "Helsinki", venue: "Savoy", date: "12.3." },
+    pageUrl: "https://standuptulokkaat.fi/",
+    salt: "suola",
+    now: NOW,
+    geo: { city: "Tampere", country: { code: "FI" } },
+  });
+
+  assert.equal(finland.visitorCountry, "Suomi");
+  assert.equal(finland.visitorCountryCode, "FI");
+  assert.equal(finland.visitorCity, "Tampere");
+  assert.equal(ticket.city, "Helsinki");
+  assert.equal(ticket.visitorCity, "Tampere");
+
+  const onlyFinland = aggregateEvents([finland, abroad, ticket], { range: "7", maa: "suomi" }, NOW);
+  assert.equal(onlyFinland.totals.visits, 1);
+  assert.equal(onlyFinland.totals.clicks, 1);
+  assert.equal(onlyFinland.countries[0].name, "Suomi");
+  assert.equal(onlyFinland.cities[0].name, "Tampere");
+  assert.equal(onlyFinland.recent[0].country, "Suomi");
+  assert.equal(onlyFinland.placeCounts.ulkomaat, 1);
+
+  const foreign = aggregateEvents([finland, abroad], { range: "7", maa: "ulkomaat" }, NOW);
+  assert.equal(foreign.totals.visits, 1);
+  assert.equal(foreign.countries[0].name, abroad.visitorCountry);
+  assert.equal(foreign.recent[0].city, "Ashburn");
+
+  const phones = aggregateEvents([finland, abroad], { range: "7", laite: "puhelin" }, NOW);
+  assert.equal(phones.totals.visits, 1);
+  assert.equal(phones.device, "puhelin");
+});
+
 test("csv is excel-friendly and escapes dangerous cells", () => {
   const event = buildClickEvent({
     kind: "button",

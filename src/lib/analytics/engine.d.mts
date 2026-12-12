@@ -22,17 +22,39 @@ export function trafficSource(referrer?: string, pageUrl?: string): string;
 export function isAnalyticsEvent(value: unknown): value is AnalyticsEvent;
 export function buildPageviewEvent(input?: Record<string, unknown>): AnalyticsEvent | null;
 export function buildClickEvent(input?: Record<string, unknown>): AnalyticsEvent | null;
+export type AnalyticsQuery = {
+  range?: string | null;
+  maa?: string | null;
+  place?: string | null;
+  laite?: string | null;
+  device?: string | null;
+};
+
+export function readFilters(filters?: string | AnalyticsQuery | null): {
+  range: "7" | "30" | "all";
+  place: "kaikki" | "suomi" | "ulkomaat";
+  device: "kaikki" | "puhelin" | "tabletti" | "tietokone";
+};
+export function visitorLocation(geo?: {
+  city?: string;
+  country?: { code?: string; name?: string } | null;
+} | null): {
+  visitorCountry: string;
+  visitorCountryCode: string;
+  visitorCity: string;
+};
+export function isFinland(event?: Partial<AnalyticsEvent> | null): boolean;
 export function filterEvents(
   events: AnalyticsEvent[],
-  rangeKey?: string | null,
+  filters?: string | AnalyticsQuery | null,
   now?: Date,
 ): AnalyticsEvent[];
 export function aggregateEvents(
   events: AnalyticsEvent[],
-  rangeKey?: string | null,
+  filters?: string | AnalyticsQuery | null,
   now?: Date,
 ): AnalyticsSummary;
 export function typeLabel(event?: Partial<AnalyticsEvent> | null): string;
 export function eventsToCsv(events: AnalyticsEvent[]): string;
-export function csvFilename(rangeKey?: string | null): string;
+export function csvFilename(filters?: string | AnalyticsQuery | null): string;
 export function dedupeEvents(events: AnalyticsEvent[]): AnalyticsEvent[];

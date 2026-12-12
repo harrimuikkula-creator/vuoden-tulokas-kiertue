@@ -67,9 +67,9 @@ Käynnit ja klikit tallentuvat Netlify Blobs -varastoon. Firebase-avaimet ovat v
 
 Avaa sivuston osoite ja lisää polku `/tilastot`, esimerkiksi [https://standuptulokkaat.fi/tilastot](https://standuptulokkaat.fi/tilastot).
 
-Sivu kysyy salasanan (`ANALYTICS_PASSWORD`). Näkymässä on käynnit ja eri kävijät päivittäin, suosituimmat sivut, klikatut kohteet, koomikot, lippuklikit keikoittain, tulolähteet ja laitteet. Aikaväli on 7 päivää, 30 päivää tai koko aika. **Lataa CSV** vie tapahtumat taulukkoon.
+Sivu kysyy salasanan (`ANALYTICS_PASSWORD`). Näkymässä on käynnit ja eri kävijät päivittäin, maat ja kaupungit, viimeisimmät käynnit, suosituimmat sivut, klikatut kohteet, koomikot, lippuklikit keikoittain, tulolähteet ja laitteet. Aikaväli on 7 päivää, 30 päivää tai koko aika. Maasuodatin **Vain Suomi** jättää ulkomaat pois (ne ovat usein botteja). Laitteen voi rajata samaan tapaan. **Lataa CSV** vie valitun rajauksen taulukkoon.
 
-Kävijätunniste on salattu tiiviste. IP-osoitetta ei tallenneta tilastoihin.
+Kävijätunniste on salattu tiiviste. IP-osoitetta ei tallenneta. Maa ja kaupunki ovat verkon karkea sijainti.
 
 ## Kävijäseuranta (Discord)
 
