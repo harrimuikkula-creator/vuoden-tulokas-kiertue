@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { discordNotificationsEnabled } from "@/lib/analytics/engine.mjs";
 import { storeClick } from "@/lib/analytics/store.mjs";
 import { postDiscordEmbed } from "@/lib/sitePulse/discordWebhook";
+import { readGeo } from "@/lib/sitePulse/visitSummary";
 
 export const runtime = "nodejs";
 
@@ -430,6 +431,7 @@ export async function POST(request: NextRequest) {
         userAgent,
         headers,
         ip,
+        geo: readGeo(headers),
       });
     } catch (storeError) {
       console.warn("site-click: analytics store failed", storeError);

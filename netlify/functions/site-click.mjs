@@ -1,6 +1,7 @@
 import { discordNotificationsEnabled } from '../../src/lib/analytics/engine.mjs'
 import { storeClick } from '../../src/lib/analytics/store.mjs'
 import { postDiscordEmbed } from './lib/discordWebhook.mjs'
+import { readGeo } from './lib/visitSummary.mjs'
 import {
   formatComedianTable,
   formatPlatformTable,
@@ -170,7 +171,7 @@ function buildAlert(client, stats) {
   }
 }
 
-export default async (req) => {
+export default async (req, context) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, {
       status: 204,
@@ -216,6 +217,7 @@ export default async (req) => {
         userAgent,
         headers,
         ip,
+        geo: readGeo(context, headers),
       })
     } catch (storeError) {
       console.warn('site-click: analytics store failed', storeError)

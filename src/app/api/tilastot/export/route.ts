@@ -24,10 +24,14 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  const range = request.nextUrl.searchParams.get("range");
+  const filters = {
+    range: request.nextUrl.searchParams.get("range"),
+    maa: request.nextUrl.searchParams.get("maa"),
+    laite: request.nextUrl.searchParams.get("laite"),
+  };
   let csv = "";
   try {
-    csv = eventsToCsv(filterEvents(await readAllEvents(), range));
+    csv = eventsToCsv(filterEvents(await readAllEvents(), filters));
   } catch (error) {
     console.error("tilastot: export failed", error);
     return new NextResponse("Vienti epäonnistui.", {
@@ -42,7 +46,7 @@ export async function GET(request: NextRequest) {
   return new NextResponse(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="${csvFilename(range)}"`,
+      "Content-Disposition": `attachment; filename="${csvFilename(filters)}"`,
       "Cache-Control": "no-store",
     },
   });

@@ -1,11 +1,30 @@
 import Link from "next/link";
-import type { AnalyticsSummary, CountRow } from "@/lib/analytics/types";
+import type {
+  AnalyticsSummary,
+  CityRow,
+  CountRow,
+  CountryRow,
+  RecentVisit,
+} from "@/lib/analytics/types";
 import styles from "./tilastot.module.css";
 
 const RANGES = [
   { key: "7", label: "7 päivää" },
   { key: "30", label: "30 päivää" },
   { key: "all", label: "Koko aika" },
+] as const;
+
+const PLACES = [
+  { key: "kaikki", label: "Kaikki maat" },
+  { key: "suomi", label: "Vain Suomi" },
+  { key: "ulkomaat", label: "Ulkomaat" },
+] as const;
+
+const DEVICE_FILTERS = [
+  { key: "kaikki", label: "Kaikki laitteet" },
+  { key: "puhelin", label: "Puhelin" },
+  { key: "tabletti", label: "Tabletti" },
+  { key: "tietokone", label: "Tietokone" },
 ] as const;
 
 const DEVICE_LABELS: Record<string, string> = {
@@ -36,7 +55,7 @@ export default function DashboardView({ summary }: DashboardViewProps) {
               {RANGES.map((range) => (
                 <a
                   key={range.key}
-                  href={`/tilastot?range=${range.key}`}
+                  href={statsHref(summary, { range: range.key })}
                   aria-current={summary.rangeKey === range.key ? "page" : undefined}
                 >
                   {range.label}
@@ -44,7 +63,7 @@ export default function DashboardView({ summary }: DashboardViewProps) {
               ))}
             </nav>
             <div className={styles.actions}>
-              <a className={styles.ghost} href={`/api/tilastot/export?range=${summary.rangeKey}`}>
+              <a className={styles.ghost} href={exportHref(summary)}>
                 Lataa CSV
               </a>
               <form method="post" action="/api/tilastot/logout">
@@ -57,6 +76,36 @@ export default function DashboardView({ summary }: DashboardViewProps) {
               </Link>
             </div>
           </div>
+          <div className={styles.filters}>
+            <nav className={styles.ranges} aria-label="Maa">
+              {PLACES.map((place) => (
+                <a
+                  key={place.key}
+                  href={statsHref(summary, { place: place.key })}
+                  aria-current={summary.place === place.key ? "page" : undefined}
+                >
+                  {placeLabel(place.key, place.label, summary)}
+                </a>
+              ))}
+            </nav>
+            <nav className={styles.ranges} aria-label="Laite">
+              {DEVICE_FILTERS.map((device) => (
+                <a
+                  key={device.key}
+                  href={statsHref(summary, { device: device.key })}
+                  aria-current={summary.device === device.key ? "page" : undefined}
+                >
+                  {device.label}
+                </a>
+              ))}
+            </nav>
+          </div>
+          <p className={styles.filterNote}>
+            Ulkomaiset käynnit ovat usein botteja. Vain Suomi jättää ne pois laskuista.
+            {summary.placeCounts.tuntematon > 0
+              ? ` Ilman maata: ${numberFormat.format(summary.placeCounts.tuntematon)}.`
+              : ""}
+          </p>
         </div>
       </header>
 
@@ -92,6 +141,8 @@ export default function DashboardView({ summary }: DashboardViewProps) {
             </section>
 
             <div className={styles.grid}>
+              <CountryTable rows={summary.countries} />
+              <CityTable rows={summary.cities} />
               <CountTable title="Suosituimmat sivut" noun="Sivu" rows={summary.pages} />
               <CountTable title="Klikatuimmat kohteet" noun="Kohde" rows={summary.clicks} />
               <CountTable title="Klikkaukset koomikoittain" noun="Koomikko" rows={summary.comedians} />
@@ -99,6 +150,7 @@ export default function DashboardView({ summary }: DashboardViewProps) {
               <CountTable title="Tulolähteet" noun="Lähde" rows={summary.sources} />
               <DeviceSplit rows={summary.devices} total={summary.totals.visits} />
             </div>
+            <RecentVisits rows={summary.recent} />
           </>
         ) : (
           <p className={styles.panel}>Ei tapahtumia valitulla aikavälillä.</p>
@@ -106,11 +158,44 @@ export default function DashboardView({ summary }: DashboardViewProps) {
 
         <p className={styles.note}>
           Kävijätunniste on karkea salattu tiiviste. Siitä ei näe nimeä, sähköpostia eikä
-          IP-osoitetta. Sama selain ja verkko lasketaan yhdeksi kävijäksi.
+          IP-osoitetta. Maa ja kaupunki tulevat verkon karkeasta sijainnista. Sama selain
+          ja verkko lasketaan yhdeksi kävijäksi.
         </p>
       </div>
     </>
   );
+}
+
+function statsHref(
+  summary: AnalyticsSummary,
+  patch: { range?: string; place?: string; device?: string },
+) {
+  const params = new URLSearchParams();
+  params.set("range", patch.range ?? summary.rangeKey);
+  const place = patch.place ?? summary.place;
+  const device = patch.device ?? summary.device;
+  if (place !== "kaikki") params.set("maa", place);
+  if (device !== "kaikki") params.set("laite", device);
+  return `/tilastot?${params.toString()}`;
+}
+
+function exportHref(summary: AnalyticsSummary) {
+  const page = statsHref(summary, {});
+  return page.replace("/tilastot", "/api/tilastot/export");
+}
+
+function placeLabel(
+  key: (typeof PLACES)[number]["key"],
+  label: string,
+  summary: AnalyticsSummary,
+) {
+  if (key === "suomi") {
+    return `${label} (${numberFormat.format(summary.placeCounts.suomi)})`;
+  }
+  if (key === "ulkomaat") {
+    return `${label} (${numberFormat.format(summary.placeCounts.ulkomaat)})`;
+  }
+  return label;
 }
 
 function DailyChart({ days }: { days: AnalyticsSummary["days"] }) {
@@ -262,6 +347,104 @@ function CountTable({
         </table>
       ) : (
         <p className={styles.muted}>Ei vielä tietoja.</p>
+      )}
+    </section>
+  );
+}
+
+function CountryTable({ rows }: { rows: CountryRow[] }) {
+  return (
+    <section className={styles.panel}>
+      <h2>Maat</h2>
+      {rows.length ? (
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th>Maa</th>
+              <th className={styles.count}>Käynnit</th>
+              <th className={styles.count}>Kävijät</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.name}>
+                <td className={styles.name}>{row.name}</td>
+                <td className={styles.count}>{numberFormat.format(row.count)}</td>
+                <td className={styles.count}>{numberFormat.format(row.visitors)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <p className={styles.muted}>Ei vielä maita.</p>
+      )}
+    </section>
+  );
+}
+
+function CityTable({ rows }: { rows: CityRow[] }) {
+  return (
+    <section className={styles.panel}>
+      <h2>Kaupungit</h2>
+      {rows.length ? (
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th>Kaupunki</th>
+              <th>Maa</th>
+              <th className={styles.count}>Käynnit</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={`${row.country}-${row.name}`}>
+                <td className={styles.name}>{row.name}</td>
+                <td>{row.country}</td>
+                <td className={styles.count}>{numberFormat.format(row.count)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <p className={styles.muted}>Ei vielä kaupunkeja.</p>
+      )}
+    </section>
+  );
+}
+
+function RecentVisits({ rows }: { rows: RecentVisit[] }) {
+  return (
+    <section className={styles.panel}>
+      <h2>Viimeisimmät käynnit</h2>
+      {rows.length ? (
+        <div className={styles.tableScroll}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th>Aika</th>
+                <th>Maa</th>
+                <th>Kaupunki</th>
+                <th>Sivu</th>
+                <th>Lähde</th>
+                <th>Laite</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, index) => (
+                <tr key={`${row.ts}-${row.path}-${index}`}>
+                  <td>{row.time}</td>
+                  <td>{row.country}</td>
+                  <td>{row.city}</td>
+                  <td className={styles.name}>{row.path}</td>
+                  <td>{row.source}</td>
+                  <td>{DEVICE_LABELS[row.device] || row.device}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className={styles.muted}>Ei käyntejä tällä rajauksella.</p>
       )}
     </section>
   );

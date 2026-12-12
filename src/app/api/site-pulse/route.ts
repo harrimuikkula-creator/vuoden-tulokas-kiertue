@@ -131,6 +131,7 @@ export async function POST(request: NextRequest) {
         userAgent,
         headers,
         ip,
+        geo,
       });
     } catch (storeError) {
       console.warn("site-pulse: analytics store failed", storeError);

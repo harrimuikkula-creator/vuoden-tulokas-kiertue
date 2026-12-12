@@ -118,6 +118,7 @@ export default async (req, context) => {
         userAgent,
         headers,
         ip,
+        geo,
       })
     } catch (storeError) {
       console.warn('site-pulse: analytics store failed', storeError)

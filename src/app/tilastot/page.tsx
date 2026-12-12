@@ -20,7 +20,12 @@ export const metadata: Metadata = {
 };
 
 type TilastotPageProps = {
-  searchParams: Promise<{ range?: string; virhe?: string }>;
+  searchParams: Promise<{
+    range?: string;
+    maa?: string;
+    laite?: string;
+    virhe?: string;
+  }>;
 };
 
 export default async function TilastotPage({ searchParams }: TilastotPageProps) {
@@ -42,7 +47,11 @@ export default async function TilastotPage({ searchParams }: TilastotPageProps) 
   }
 
   try {
-    const summary = aggregateEvents(await readAllEvents(), query.range);
+    const summary = aggregateEvents(await readAllEvents(), {
+      range: query.range,
+      maa: query.maa,
+      laite: query.laite,
+    });
     return (
       <main className={styles.shell}>
         <DashboardView summary={summary} />

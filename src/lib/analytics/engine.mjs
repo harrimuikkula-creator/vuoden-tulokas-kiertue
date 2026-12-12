@@ -171,6 +171,38 @@ export function isAnalyticsEvent(value) {
   );
 }
 
+export function visitorLocation(geo) {
+  const city = clean(geo?.city, 80);
+  const code = String(geo?.country?.code || "")
+    .trim()
+    .toUpperCase();
+  const countryCode = /^[A-Z]{2}$/.test(code) ? code : "";
+  let country = clean(geo?.country?.name, 80);
+  if (countryCode) {
+    try {
+      country =
+        new Intl.DisplayNames(["fi"], { type: "region" }).of(countryCode) ||
+        country;
+    } catch {
+      // Keep the name that arrived with the geo header.
+    }
+  }
+  return {
+    visitorCountry: country,
+    visitorCountryCode: countryCode,
+    visitorCity: city,
+  };
+}
+
+export function isFinland(event) {
+  const code = String(event?.visitorCountryCode || "").toUpperCase();
+  if (code === "FI") return true;
+  const name = String(event?.visitorCountry || "")
+    .trim()
+    .toLowerCase();
+  return name === "suomi" || name === "finland";
+}
+
 export function buildPageviewEvent(input = {}) {
   const now = input.now instanceof Date ? input.now : new Date();
   const path = pagePath(input.pageUrl);
@@ -178,6 +210,7 @@ export function buildPageviewEvent(input = {}) {
 
   const userAgent = String(input.userAgent || "");
   const headers = input.headers || {};
+  const location = visitorLocation(input.geo);
   return {
     id: newEventId(),
     ts: now.toISOString(),
@@ -195,6 +228,7 @@ export function buildPageviewEvent(input = {}) {
       userAgent,
       language: headers["accept-language"] || "",
     }),
+    ...location,
   };
 }
 
@@ -222,6 +256,7 @@ export function buildClickEvent(input = {}) {
     kind === "ticket"
       ? [place || label || "Tuntematon keikka", date].filter(Boolean).join(" · ")
       : "";
+  const location = visitorLocation(input.geo);
 
   return {
     id: newEventId(),
@@ -240,25 +275,58 @@ export function buildClickEvent(input = {}) {
       userAgent,
       language: headers["accept-language"] || "",
     }),
+    ...location,
   };
 }
 
-export function filterEvents(events, rangeKey, now = new Date()) {
-  const range = resolveRange(normalizeRangeKey(rangeKey), helsinkiDay(now));
+export function readFilters(filters) {
+  const source =
+    filters && typeof filters === "object" ? filters : { range: filters };
+  return {
+    range: normalizeRangeKey(source.range),
+    place: normalizePlace(source.place || source.maa),
+    device: normalizeDevice(source.device || source.laite),
+  };
+}
+
+export function filterEvents(events, filters, now = new Date()) {
+  const selected = readFilters(filters);
+  const range = resolveRange(selected.range, helsinkiDay(now));
   return (Array.isArray(events) ? events : []).filter((event) => {
     if (!isAnalyticsEvent(event)) return false;
     const day = helsinkiDay(event.ts);
     if (!day) return false;
     if (range.start && day < range.start) return false;
     if (day > range.end) return false;
+    if (!matchesPlace(event, selected.place)) return false;
+    if (!matchesDevice(event, selected.device)) return false;
     return true;
   });
 }
 
-export function aggregateEvents(events, rangeKey, now = new Date()) {
+export function aggregateEvents(events, filters, now = new Date()) {
+  const selected = readFilters(filters);
   const today = helsinkiDay(now);
-  const range = resolveRange(normalizeRangeKey(rangeKey), today);
-  const filtered = filterEvents(events, range.key, now);
+  const range = resolveRange(selected.range, today);
+  const inRange = (Array.isArray(events) ? events : []).filter((event) => {
+    if (!isAnalyticsEvent(event)) return false;
+    const day = helsinkiDay(event.ts);
+    if (!day) return false;
+    if (range.start && day < range.start) return false;
+    return day <= range.end;
+  });
+  const placeCounts = { suomi: 0, ulkomaat: 0, tuntematon: 0 };
+  for (const event of inRange) {
+    if (event.type !== "pageview") continue;
+    if (isFinland(event)) placeCounts.suomi += 1;
+    else if (isForeign(event)) placeCounts.ulkomaat += 1;
+    else placeCounts.tuntematon += 1;
+  }
+  const filtered = inRange.filter(
+    (event) =>
+      matchesPlace(event, selected.place) &&
+      matchesDevice(event, selected.device),
+  );
 
   const visitsByDay = new Map();
   const visitorsByDay = new Map();
@@ -268,6 +336,8 @@ export function aggregateEvents(events, rangeKey, now = new Date()) {
   const tickets = new Map();
   const sources = new Map();
   const devices = new Map();
+  const countries = new Map();
+  const cities = new Map();
   const visitorSet = new Set();
 
   let visitCount = 0;
@@ -285,6 +355,23 @@ export function aggregateEvents(events, rangeKey, now = new Date()) {
       bump(pages, event.path || "/");
       bump(sources, event.source || "Suora käynti");
       bump(devices, event.device || "tuntematon");
+      const countryName = countryLabel(event);
+      const country = countries.get(countryName) || {
+        count: 0,
+        visitors: new Set(),
+      };
+      country.count += 1;
+      country.visitors.add(event.visitor);
+      countries.set(countryName, country);
+      const cityName = cityLabel(event);
+      const cityKey = `${countryName}\n${cityName}`;
+      const city = cities.get(cityKey) || {
+        name: cityName,
+        country: countryName,
+        count: 0,
+      };
+      city.count += 1;
+      cities.set(cityKey, city);
       continue;
     }
 
@@ -315,8 +402,25 @@ export function aggregateEvents(events, rangeKey, now = new Date()) {
   const dayList =
     startDay && endDay && startDay <= endDay ? eachDay(startDay, endDay) : [];
 
+  const recent = filtered
+    .filter((event) => event.type === "pageview")
+    .sort((a, b) => String(b.ts).localeCompare(String(a.ts)))
+    .slice(0, 40)
+    .map((event) => ({
+      ts: event.ts,
+      time: formatFinnishTime(event.ts),
+      path: event.path || "/",
+      country: countryLabel(event),
+      city: cityLabel(event),
+      source: event.source || "Suora käynti",
+      device: event.device || "tuntematon",
+    }));
+
   return {
     rangeKey: range.key,
+    place: selected.place,
+    device: selected.device,
+    placeCounts,
     startDay,
     endDay,
     periodLabel: periodLabel(range.key, startDay, endDay, filtered.length),
@@ -339,6 +443,16 @@ export function aggregateEvents(events, rangeKey, now = new Date()) {
       .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "fi"))
       .slice(0, 50),
     sources: rank(sources, 20),
+    countries: [...countries.entries()]
+      .map(([name, row]) => ({
+        name,
+        count: row.count,
+        visitors: row.visitors.size,
+      }))
+      .sort(comparePlaceRows)
+      .slice(0, 20),
+    cities: [...cities.values()].sort(comparePlaceRows).slice(0, 20),
+    recent,
     devices: DEVICE_ORDER.filter(
       (name) => name !== "tuntematon" || (devices.get(name) || 0) > 0,
     ).map((name) => ({ name, count: devices.get(name) || 0 })),
@@ -367,6 +481,8 @@ export function eventsToCsv(events) {
     "lähde",
     "laite",
     "kävijä",
+    "kävijän maa",
+    "kävijän kaupunki",
   ];
   const lines = [header.join(";")];
   const sorted = [...(Array.isArray(events) ? events : [])]
@@ -386,6 +502,8 @@ export function eventsToCsv(events) {
         event.source || "",
         event.device || "",
         event.visitor || "",
+        event.visitorCountry || "",
+        event.visitorCity || "",
       ]
         .map(csvCell)
         .join(";"),
@@ -395,11 +513,17 @@ export function eventsToCsv(events) {
   return `\uFEFF${lines.join("\r\n")}\r\n`;
 }
 
-export function csvFilename(rangeKey) {
-  const key = normalizeRangeKey(rangeKey);
-  if (key === "all") return "tilastot-kaikki.csv";
-  if (key === "30") return "tilastot-30-paivaa.csv";
-  return "tilastot-7-paivaa.csv";
+export function csvFilename(filters) {
+  const selected = readFilters(filters);
+  const range =
+    selected.range === "all"
+      ? "kaikki"
+      : selected.range === "30"
+        ? "30-paivaa"
+        : "7-paivaa";
+  const place = selected.place === "kaikki" ? "" : `-${selected.place}`;
+  const device = selected.device === "kaikki" ? "" : `-${selected.device}`;
+  return `tilastot-${range}${place}${device}.csv`;
 }
 
 export function dedupeEvents(events) {
@@ -411,6 +535,59 @@ export function dedupeEvents(events) {
     out.push(event);
   }
   return out;
+}
+
+function normalizePlace(value) {
+  const raw = String(value || "")
+    .trim()
+    .toLowerCase();
+  if (raw === "suomi" || raw === "fi" || raw === "finland") return "suomi";
+  if (raw === "ulkomaat" || raw === "muu" || raw === "foreign") return "ulkomaat";
+  return "kaikki";
+}
+
+function normalizeDevice(value) {
+  const raw = String(value || "")
+    .trim()
+    .toLowerCase();
+  if (raw === "puhelin" || raw === "tabletti" || raw === "tietokone") return raw;
+  return "kaikki";
+}
+
+function isForeign(event) {
+  if (isFinland(event)) return false;
+  const code = String(event?.visitorCountryCode || "").toUpperCase();
+  if (/^[A-Z]{2}$/.test(code)) return true;
+  const name = String(event?.visitorCountry || "")
+    .trim()
+    .toLowerCase();
+  return Boolean(name) && name !== "ei tiedossa";
+}
+
+function matchesPlace(event, place) {
+  if (place === "suomi") return isFinland(event);
+  if (place === "ulkomaat") return isForeign(event);
+  return true;
+}
+
+function matchesDevice(event, device) {
+  if (device === "kaikki") return true;
+  return event?.device === device;
+}
+
+function countryLabel(event) {
+  return clean(event?.visitorCountry, 80) || "Ei tiedossa";
+}
+
+function cityLabel(event) {
+  return clean(event?.visitorCity, 80) || "Ei kaupunkia";
+}
+
+function comparePlaceRows(a, b) {
+  const aUnknown = String(a.name).startsWith("Ei ");
+  const bUnknown = String(b.name).startsWith("Ei ");
+  if (aUnknown !== bUnknown) return aUnknown ? 1 : -1;
+  return b.count - a.count || a.name.localeCompare(b.name, "fi");
 }
 
 function resolveRange(key, today) {
