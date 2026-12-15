@@ -15,6 +15,11 @@ export type SiteCopy = {
   showsLead: string;
   ticketLabel: string;
   ticketSoon: string;
+  ticketNotifyLabel: string;
+  ticketNotifyEmailPlaceholder: string;
+  ticketNotifySubmit: string;
+  ticketNotifySuccess: string;
+  ticketNotifyError: string;
   comediansEyebrow: string;
   comediansTitle: string;
   comediansLead: string;
@@ -38,6 +43,11 @@ export const siteCopyKeys = {
   shows_lead: "showsLead",
   ticket_label: "ticketLabel",
   ticket_soon: "ticketSoon",
+  ticket_notify_label: "ticketNotifyLabel",
+  ticket_notify_email_placeholder: "ticketNotifyEmailPlaceholder",
+  ticket_notify_submit: "ticketNotifySubmit",
+  ticket_notify_success: "ticketNotifySuccess",
+  ticket_notify_error: "ticketNotifyError",
   comedians_eyebrow: "comediansEyebrow",
   comedians_title: "comediansTitle",
   comedians_lead: "comediansLead",
@@ -62,6 +72,11 @@ export const defaultSiteCopy: SiteCopy = {
   showsLead: "Seuraavat esitykset — lippulinkit päivitetään heti kun ne aukeavat.",
   ticketLabel: "Liput",
   ticketSoon: "Liput tulossa",
+  ticketNotifyLabel: "Ilmoita minulle",
+  ticketNotifyEmailPlaceholder: "Sähköpostisi",
+  ticketNotifySubmit: "Tilaa",
+  ticketNotifySuccess: "Kiitos! Ilmoitamme, kun liput aukeavat.",
+  ticketNotifyError: "Ilmoittautuminen ei onnistunut. Kokeile hetken päästä uudelleen.",
   comediansEyebrow: "Koomikot",
   comediansTitle: "Ketä me olemme",
   comediansLead: "",

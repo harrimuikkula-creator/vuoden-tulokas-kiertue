@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test src/lib/analytics/*.test.mjs"
+    "test": "node --test src/lib/analytics/*.test.mjs src/lib/ticketNotify/*.test.mjs"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.9",
