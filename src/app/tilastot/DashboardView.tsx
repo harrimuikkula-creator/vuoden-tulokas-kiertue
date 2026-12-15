@@ -6,6 +6,7 @@ import type {
   CountryRow,
   RecentVisit,
 } from "@/lib/analytics/types";
+import type { WaitlistRecord } from "@/lib/ticketNotify/types";
 import styles from "./tilastot.module.css";
 
 const RANGES = [
@@ -38,9 +39,13 @@ const numberFormat = new Intl.NumberFormat("fi-FI");
 
 type DashboardViewProps = {
   summary: AnalyticsSummary;
+  waitlists?: WaitlistRecord[];
 };
 
-export default function DashboardView({ summary }: DashboardViewProps) {
+export default function DashboardView({
+  summary,
+  waitlists = [],
+}: DashboardViewProps) {
   const hasData = summary.totals.visits + summary.totals.clicks > 0;
 
   return (
@@ -156,10 +161,13 @@ export default function DashboardView({ summary }: DashboardViewProps) {
           <p className={styles.panel}>Ei tapahtumia valitulla aikavälillä.</p>
         )}
 
+        <WaitlistBackup waitlists={waitlists} />
+
         <p className={styles.note}>
           Kävijätunniste on karkea salattu tiiviste. Siitä ei näe nimeä, sähköpostia eikä
           IP-osoitetta. Maa ja kaupunki tulevat verkon karkeasta sijainnista. Sama selain
-          ja verkko lasketaan yhdeksi kävijäksi.
+          ja verkko lasketaan yhdeksi kävijäksi. Lippuilmoitusten sähköpostit näkyvät
+          yllä vain tällä salasanasuojatulla sivulla (ja Discord-varmuuskopiossa).
         </p>
       </div>
     </>
@@ -448,6 +456,103 @@ function RecentVisits({ rows }: { rows: RecentVisit[] }) {
       )}
     </section>
   );
+}
+
+function WaitlistBackup({ waitlists }: { waitlists: WaitlistRecord[] }) {
+  const pendingCount = waitlists.reduce(
+    (sum, row) => sum + (row.emails?.length || 0),
+    0,
+  );
+  const logCount = waitlists.reduce((sum, row) => sum + (row.log?.length || 0), 0);
+
+  return (
+    <section className={styles.panel} aria-labelledby="lippuilmoitukset">
+      <h2 id="lippuilmoitukset">Lippuilmoitukset (backup)</h2>
+      <p className={styles.muted}>
+        Odottavat: {numberFormat.format(pendingCount)} · Lokissa yhteensä:{" "}
+        {numberFormat.format(logCount)}. Osoitteet säilyvät lokissa myös
+        lähetyksen jälkeen.
+      </p>
+      {waitlists.length === 0 ? (
+        <p className={styles.muted}>Ei vielä ilmoittautumisia.</p>
+      ) : (
+        <div className={styles.waitlistStack}>
+          {waitlists.map((row) => {
+            const place =
+              [row.venue, row.city].filter(Boolean).join(", ") || row.showId;
+            const pending = row.emails || [];
+            const history = [...(row.log || [])].sort((a, b) =>
+              String(b.subscribedAt).localeCompare(String(a.subscribedAt)),
+            );
+            return (
+              <article key={row.showId} className={styles.waitlistShow}>
+                <h3>
+                  {place}
+                  {row.date ? ` · ${row.date}` : ""}
+                </h3>
+                {pending.length > 0 ? (
+                  <>
+                    <p className={styles.waitlistLabel}>Jonossa</p>
+                    <ul className={styles.waitlistEmails}>
+                      {pending.map((email) => (
+                        <li key={`pending-${row.showId}-${email}`}>{email}</li>
+                      ))}
+                    </ul>
+                  </>
+                ) : (
+                  <p className={styles.muted}>Ei odottavia osoitteita.</p>
+                )}
+                {history.length > 0 ? (
+                  <>
+                    <p className={styles.waitlistLabel}>Historia / backup</p>
+                    <div className={styles.tableScroll}>
+                      <table className={styles.table}>
+                        <thead>
+                          <tr>
+                            <th>Sähköposti</th>
+                            <th>Ilmoittautui</th>
+                            <th>Tila</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {history.map((entry) => (
+                            <tr
+                              key={`${row.showId}-${entry.email}-${entry.subscribedAt}`}
+                            >
+                              <td className={styles.name}>{entry.email}</td>
+                              <td>{formatStamp(entry.subscribedAt)}</td>
+                              <td>
+                                {entry.notifiedAt
+                                  ? `Lähetetty ${formatStamp(entry.notifiedAt)}`
+                                  : "Odottaa"}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                ) : null}
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function formatStamp(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value || "—";
+  return new Intl.DateTimeFormat("fi-FI", {
+    timeZone: "Europe/Helsinki",
+    day: "numeric",
+    month: "numeric",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
 }
 
 function TicketTable({ rows }: { rows: AnalyticsSummary["tickets"] }) {

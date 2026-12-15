@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { Metadata } from "next";
 import ComedianStage from "@/components/ComedianStage";
+import TicketNotify from "@/components/TicketNotify";
 import TrackedLink from "@/components/TrackedLink";
 import { SITE_CLICK_ATTR, siteClickDataAttr } from "@/lib/trackSiteClick";
 import { getSiteContent } from "@/lib/content";
@@ -200,7 +201,19 @@ export default async function Home() {
                         {copy.ticketLabel}
                       </TrackedLink>
                     ) : (
-                      <span className={styles.ticketSoon}>{copy.ticketSoon}</span>
+                      <div className={styles.ticketNotifySlot}>
+                        <TicketNotify
+                          showId={show.id}
+                          city={show.city}
+                          venue={show.venue}
+                          date={show.date}
+                          notifyLabel={copy.ticketNotifyLabel}
+                          emailPlaceholder={copy.ticketNotifyEmailPlaceholder}
+                          submitLabel={copy.ticketNotifySubmit}
+                          successMessage={copy.ticketNotifySuccess}
+                          errorMessage={copy.ticketNotifyError}
+                        />
+                      </div>
                     )}
                   </li>
                 );
@@ -231,7 +244,9 @@ export default async function Home() {
           <p className={styles.footerPrivacy}>
             Tietosuoja: Keräämme anonyymia tilastotietoa sivuston käynneistä ja
             klikkauksista (sijainti, laite, tuloreitti sekä lippu-, some- ja
-            klippilinkit).{" "}
+            klippilinkit). Jos pyydät lippuilmoitusta, tallennamme
+            sähköpostiosoitteesi vain kyseisen keikan ilmoitusta varten ja
+            poistamme sen lähetyksen jälkeen.{" "}
             <strong>
               Tietoja ei käytetä mainontaan eikä luovuteta eteenpäin.
             </strong>

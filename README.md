@@ -60,8 +60,16 @@ Lisää Site configuration → Environment variables:
 - `DISCORD_WEBHOOK_URL` = Discord-kanavan webhook-URL (valinnainen ilmoitus käynneistä ja klikeistä)
 - `DISCORD_MENTION` = valinnainen maininta, esim. `<@DISCORD_USER_ID>`
 - `DISCORD_NOTIFICATIONS` = `false` hiljentää Discord-ilmoitukset, vaikka webhook olisi asetettu
+- `RESEND_API_KEY` = Resend API -avain lippuilmoituksiin (keikat ilman lippulinkkiä → „Ilmoita kun liput voi ostaa“)
+- `RESEND_FROM_EMAIL` = lähettäjä, esim. `Vuoden Tulokas <ilmoitukset@standuptulokkaat.fi>` (domain verifioitava Resendissä)
 
 Käynnit ja klikit tallentuvat Netlify Blobs -varastoon. Firebase-avaimet ovat vain vanhan käyntilaskurin varalla.
+
+## Lippuilmoitukset
+
+Keikoilla ilman `ticketUrl`-linkkiä näkyy **Ilmoita kun liput voi ostaa**. Käyttäjä jättää sähköpostin; osoite tallennetaan Netlify Blobs -varastoon kyseiselle keikalle. Ajastettu funktio (`ticket-notify-dispatch`, 10 min välein) lukee Shows-sheetin: kun `ticketUrl` täyttyy, odottajille lähtee sähköposti Resendillä.
+
+**Backup:** osoitteet säilyvät Blobs-lokissa myös lähetyksen jälkeen. Ne näkyvät salasanasuojatulla `/tilastot`-sivulla (osio *Lippuilmoitukset*). Discordiin menee sekä uusi ilmoittautuminen (s-posti kentässä) että lähetyshetken s-postilista backupina.
 
 ## Tilastot
 
