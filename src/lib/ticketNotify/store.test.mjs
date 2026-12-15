@@ -52,5 +52,28 @@ describe("ticket-notify store", () => {
 
     const waitlist = await store.getWaitlist("lohja-2027-04-21");
     assert.deepEqual(waitlist?.emails, ["a@example.com", "b@example.com"]);
+    assert.equal(waitlist?.log.length, 2);
+  });
+
+  it("keeps emails in durable log after notify", async () => {
+    const waitlist = await store.getWaitlist("lohja-2027-04-21");
+    assert.ok(waitlist);
+    const marked = store.markNotifiedInLog(
+      waitlist,
+      ["a@example.com"],
+      "https://tickets.example/lohja",
+    );
+    marked.emails = marked.emails.filter((email) => email !== "a@example.com");
+    await store.saveWaitlist(marked);
+
+    const saved = await store.getWaitlist("lohja-2027-04-21");
+    assert.deepEqual(saved?.emails, ["b@example.com"]);
+    const a = saved?.log.find((entry) => entry.email === "a@example.com");
+    assert.ok(a?.notifiedAt);
+    assert.equal(a?.ticketUrl, "https://tickets.example/lohja");
+    assert.equal(
+      saved?.log.find((entry) => entry.email === "b@example.com")?.notifiedAt,
+      null,
+    );
   });
 });

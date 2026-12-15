@@ -8,6 +8,8 @@ import {
   tokensMatch,
 } from "@/lib/analytics/auth.mjs";
 import { readAllEvents } from "@/lib/analytics/store.mjs";
+import { listWaitlists } from "@/lib/ticketNotify/store.mjs";
+import type { WaitlistRecord } from "@/lib/ticketNotify/types";
 import DashboardView from "./DashboardView";
 import styles from "./tilastot.module.css";
 
@@ -47,14 +49,21 @@ export default async function TilastotPage({ searchParams }: TilastotPageProps) 
   }
 
   try {
-    const summary = aggregateEvents(await readAllEvents(), {
+    const [events, waitlistsRaw] = await Promise.all([
+      readAllEvents(),
+      listWaitlists().catch((error) => {
+        console.warn("tilastot: waitlist read failed", error);
+        return [] as WaitlistRecord[];
+      }),
+    ]);
+    const summary = aggregateEvents(events, {
       range: query.range,
       maa: query.maa,
       laite: query.laite,
     });
     return (
       <main className={styles.shell}>
-        <DashboardView summary={summary} />
+        <DashboardView summary={summary} waitlists={waitlistsRaw} />
       </main>
     );
   } catch (error) {

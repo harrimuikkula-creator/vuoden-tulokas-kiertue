@@ -1,6 +1,11 @@
 import { buildTicketEmail, getResendApiKey, sendTicketEmail } from "./email.mjs";
 import { fetchShowsForNotify } from "./shows.mjs";
-import { getWaitlist, listWaitlists, saveWaitlist } from "./store.mjs";
+import {
+  getWaitlist,
+  listWaitlists,
+  markNotifiedInLog,
+  saveWaitlist,
+} from "./store.mjs";
 
 /**
  * When a show gets a ticket URL, email everyone on that show's waitlist.
@@ -53,6 +58,7 @@ export async function dispatchTicketNotifications(opts = {}) {
     }
 
     const pending = [];
+    const sent = [];
     for (const to of emails) {
       const payload = buildTicketEmail({
         to,
@@ -66,45 +72,63 @@ export async function dispatchTicketNotifications(opts = {}) {
       const result = await sendTicketEmail(payload);
       if (result.ok) {
         emailed += 1;
+        sent.push(to);
       } else {
         pending.push(to);
         errors.push({ showId, email: to, error: result.error });
       }
     }
 
+    // Durable backup: keep every address in `log` even after clearing the live queue.
+    const withLog = markNotifiedInLog(waitlist, sent, show.ticketUrl);
     await saveWaitlist({
-      ...waitlist,
+      ...withLog,
       showId,
       city: show.city || waitlist.city || "",
       venue: show.venue || waitlist.venue || "",
       date: show.date || waitlist.date || "",
       emails: pending,
-      notifiedTicketUrl: pending.length === 0 ? show.ticketUrl : waitlist.notifiedTicketUrl,
+      notifiedTicketUrl:
+        pending.length === 0 ? show.ticketUrl : waitlist.notifiedTicketUrl,
       updatedAt: new Date().toISOString(),
     });
 
-    if (pending.length === 0) {
-      notified += 1;
-      if (typeof opts.postDiscord === "function") {
-        const place =
-          [show.venue, show.city].filter(Boolean).join(", ") || showId;
-        try {
-          await opts.postDiscord({
-            username: "Vuoden Tulokas",
-            content: `🎭 **Vuoden Tulokas** · ✉️ Lippuilmoitukset lähetetty · ${place}`,
-            title: "🎭 Vuoden Tulokas · lippuilmoitukset",
-            color: 0x1e3278,
-            fields: [
-              { name: "Keikka", value: place },
-              { name: "Vastaanottajia", value: String(emails.length), inline: true },
-              { name: "Liput", value: show.ticketUrl },
-            ],
-            footerText: "standuptulokkaat.fi • ticket-notify",
-          });
-        } catch (error) {
-          console.warn("ticket-notify: discord failed", error);
-        }
+    if (sent.length > 0 && typeof opts.postDiscord === "function") {
+      const place =
+        [show.venue, show.city].filter(Boolean).join(", ") || showId;
+      try {
+        await opts.postDiscord({
+          username: "Vuoden Tulokas",
+          content: `🎭 **Vuoden Tulokas** · ✉️ Lippuilmoitukset lähetetty · ${place}`,
+          title: "🎭 Vuoden Tulokas · lippuilmoitukset",
+          color: 0x1e3278,
+          fields: [
+            { name: "Keikka", value: place },
+            {
+              name: "Lähetetty",
+              value: String(sent.length),
+              inline: true,
+            },
+            {
+              name: "Jonossa jäljellä",
+              value: String(pending.length),
+              inline: true,
+            },
+            { name: "Liput", value: show.ticketUrl },
+            {
+              name: "Sähköpostit (backup)",
+              value: formatEmailBackup(sent),
+            },
+          ],
+          footerText: "standuptulokkaat.fi • ticket-notify",
+        });
+      } catch (error) {
+        console.warn("ticket-notify: discord failed", error);
       }
+    }
+
+    if (pending.length === 0 && sent.length > 0) {
+      notified += 1;
     }
   }
 
@@ -115,4 +139,21 @@ export async function dispatchTicketNotifications(opts = {}) {
     emailed,
     errors: errors.slice(0, 20),
   };
+}
+
+/** Discord embed field max is 1024 chars. */
+function formatEmailBackup(emails) {
+  const lines = emails.map((email) => String(email));
+  let text = lines.join("\n");
+  if (text.length <= 1000) return text || "—";
+  const kept = [];
+  let used = 0;
+  for (const line of lines) {
+    const next = used + line.length + 1;
+    if (next > 900) break;
+    kept.push(line);
+    used = next;
+  }
+  const rest = lines.length - kept.length;
+  return `${kept.join("\n")}\n… +${rest} muuta`;
 }

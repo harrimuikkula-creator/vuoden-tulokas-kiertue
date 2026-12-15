@@ -67,7 +67,9 @@ Käynnit ja klikit tallentuvat Netlify Blobs -varastoon. Firebase-avaimet ovat v
 
 ## Lippuilmoitukset
 
-Keikoilla ilman `ticketUrl`-linkkiä näkyy **Ilmoita minulle**. Käyttäjä jättää sähköpostin; osoite tallennetaan Netlify Blobs -varastoon kyseiselle keikalle. Ajastettu funktio (`ticket-notify-dispatch`, 10 min välein) lukee Shows-sheetin: kun `ticketUrl` täyttyy, odottajille lähtee sähköposti Resendillä ja osoitteet poistetaan. Discordiin tulee ilmoitus uudesta ilmoittautumisesta ja lähetetyistä viesteistä (jos webhook on päällä).
+Keikoilla ilman `ticketUrl`-linkkiä näkyy **Ilmoita minulle**. Käyttäjä jättää sähköpostin; osoite tallennetaan Netlify Blobs -varastoon kyseiselle keikalle. Ajastettu funktio (`ticket-notify-dispatch`, 10 min välein) lukee Shows-sheetin: kun `ticketUrl` täyttyy, odottajille lähtee sähköposti Resendillä.
+
+**Backup:** osoitteet säilyvät Blobs-lokissa myös lähetyksen jälkeen. Ne näkyvät salasanasuojatulla `/tilastot`-sivulla (osio *Lippuilmoitukset*). Discordiin menee sekä uusi ilmoittautuminen (s-posti kentässä) että lähetyshetken s-postilista backupina.
 
 ## Tilastot
 
