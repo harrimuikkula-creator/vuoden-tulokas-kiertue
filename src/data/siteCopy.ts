@@ -72,10 +72,11 @@ export const defaultSiteCopy: SiteCopy = {
   showsLead: "Seuraavat esitykset — lippulinkit päivitetään heti kun ne aukeavat.",
   ticketLabel: "Liput",
   ticketSoon: "Liput tulossa",
-  ticketNotifyLabel: "Ilmoita minulle",
+  ticketNotifyLabel: "Ilmoita kun liput voi ostaa",
   ticketNotifyEmailPlaceholder: "Sähköpostisi",
   ticketNotifySubmit: "Tilaa",
-  ticketNotifySuccess: "Kiitos! Ilmoitamme, kun liput aukeavat.",
+  ticketNotifySuccess:
+    "Kiitos! Sinulle lähetetään sähköposti kun liput ovat ostettavissa",
   ticketNotifyError: "Ilmoittautuminen ei onnistunut. Kokeile hetken päästä uudelleen.",
   comediansEyebrow: "Koomikot",
   comediansTitle: "Ketä me olemme",
