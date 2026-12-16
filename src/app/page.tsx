@@ -131,8 +131,8 @@ export default async function Home() {
                     className={styles.teaserImage}
                     src={assets.teaserImageSrc}
                     alt={`${copy.tourName} lavalla`}
-                    width={1600}
-                    height={1200}
+                    width={1200}
+                    height={1600}
                     sizes="(max-width: 860px) 100vw, 50vw"
                   />
                 </div>
