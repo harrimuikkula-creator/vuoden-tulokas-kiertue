@@ -13,6 +13,7 @@ export type PublicGigTime = {
   city: string;
   venue: string;
   festivalName: string;
+  ticketUrl: string;
   startTime: string;
   hidePublicDetails: boolean;
 };
@@ -46,6 +47,34 @@ function placesMatch(a: string, b: string): boolean {
   return a === b || a.includes(b) || b.includes(a);
 }
 
+const GENERIC_FESTIVAL_WORDS = new Set([
+  "vuoden",
+  "tulokas",
+  "tulokkaat",
+  "kiertue",
+  "festivaali",
+  "festivaalit",
+  "stand",
+  "comedy",
+]);
+
+/** Festival name is specific enough to pick one gig when the ticket link names it. */
+function festivalNamedInTicket(festival: string, ticketUrl: string): boolean {
+  const url = fold(ticketUrl);
+  if (!url || !festival.trim()) return false;
+  return festival
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .some((token) => token.length >= 5 && !GENERIC_FESTIVAL_WORDS.has(token) && url.includes(token));
+}
+
+function onlyTime(gigs: PublicGigTime[]): string | null {
+  const times = new Set(gigs.map((gig) => gig.startTime));
+  return times.size === 1 ? gigs[0].startTime : null;
+}
+
 /** Clock time for a show that already has a published ticket link. */
 export function startTimeForShow(show: Show, gigs: PublicGigTime[]): string | null {
   if (!show.ticketUrl) return null;
@@ -57,26 +86,21 @@ export function startTimeForShow(show: Show, gigs: PublicGigTime[]): string | nu
   );
   if (!sameDay.length) return null;
 
-  const tourGigs = sameDay.filter((gig) => /vuoden\s*tulok/i.test(gig.festivalName));
-  const pool = tourGigs.length ? tourGigs : sameDay;
   const city = cityKey(show.city);
   const venue = fold(show.venue);
+  const cityMatches = sameDay.filter((gig) => placesMatch(city, cityKey(gig.city)));
+  const venueMatches = cityMatches.filter((gig) => placesMatch(venue, fold(gig.venue)));
+  const pool = venueMatches.length ? venueMatches : cityMatches;
+  if (!pool.length) return null;
 
-  const scored = pool
-    .map((gig) => {
-      let score = 0;
-      if (placesMatch(city, cityKey(gig.city))) score += 4;
-      if (placesMatch(venue, fold(gig.venue))) score += 6;
-      return { gig, score };
-    })
-    .sort((a, b) => b.score - a.score);
+  const ticket = fold(show.ticketUrl);
+  const byTicket = pool.filter((gig) => gig.ticketUrl && fold(gig.ticketUrl) === ticket);
+  if (byTicket.length) return onlyTime(byTicket);
 
-  const best = scored[0];
-  if (!best || best.score < 4) return null;
-  const tied = scored.filter((row) => row.score === best.score);
-  const times = new Set(tied.map((row) => row.gig.startTime));
-  if (times.size > 1) return null;
-  return best.gig.startTime;
+  const byFestival = pool.filter((gig) => festivalNamedInTicket(gig.festivalName, show.ticketUrl));
+  if (byFestival.length) return onlyTime(byFestival);
+
+  return onlyTime(pool);
 }
 
 export function applyShowStartTimes(shows: Show[], gigs: PublicGigTime[]): Show[] {
@@ -97,6 +121,7 @@ function parseGig(fields: Record<string, FsValue> | undefined): PublicGigTime | 
     city: text(fields.city),
     venue: text(fields.venue),
     festivalName: text(fields.festivalName),
+    ticketUrl: text(fields.ticketUrl),
     startTime: normalized,
     hidePublicDetails: fields.hidePublicDetails?.booleanValue === true,
   };
