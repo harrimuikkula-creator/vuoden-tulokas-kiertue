@@ -6,6 +6,8 @@ export type Show = {
   venue: string;
   city: string;
   ticketUrl: string | null;
+  /** HH:MM from StandUp App, only when a ticket link is published. */
+  startTime?: string | null;
 };
 
 export const shows: Show[] = [

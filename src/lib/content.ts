@@ -3,6 +3,7 @@ import { quotes as fallbackQuotes, type Quote } from "@/data/quotes";
 import { shows as fallbackShows, type Show } from "@/data/shows";
 import { tour } from "@/data/tour";
 import { isDraftText, publicText } from "@/lib/draftText";
+import { applyShowStartTimes, fetchPublicGigTimes } from "@/lib/showTimes";
 import { fetchRawSheets } from "@/lib/sheets";
 import { resolveShowPlace } from "@/lib/showPlace";
 
@@ -136,6 +137,13 @@ export async function getSiteContent(): Promise<SiteContent> {
   copy.comediansTitle = defaultSiteCopy.comediansTitle;
   copy.comediansLead = "";
   quotes = quotes.filter((quote) => quote.text && !isDraftText(quote.text));
+
+  try {
+    const gigs = await fetchPublicGigTimes();
+    shows = applyShowStartTimes(shows, gigs);
+  } catch {
+    shows = shows.map((show) => ({ ...show, startTime: null }));
+  }
 
   return {
     copy,

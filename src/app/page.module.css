@@ -492,7 +492,7 @@
 
 @media (min-width: 720px) {
   .showRow {
-    grid-template-columns: 8.5rem minmax(0, 1fr) auto;
+    grid-template-columns: 9.5rem minmax(0, 1fr) auto;
   }
 
   .showDate {
@@ -507,6 +507,15 @@
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--red);
+}
+
+.showTime {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--blue);
 }
 
 .showPlace {

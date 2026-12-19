@@ -178,8 +178,18 @@ export default async function Home() {
 
                 return (
                   <li key={show.id} className={styles.showRow}>
-                    <time className={styles.showDate} dateTime={show.dateIso}>
+                    <time
+                      className={styles.showDate}
+                      dateTime={
+                        show.startTime ? `${show.dateIso}T${show.startTime}` : show.dateIso
+                      }
+                    >
                       {show.date}
+                      {show.startTime ? (
+                        <span className={styles.showTime}>
+                          klo {show.startTime.replace(":", ".")}
+                        </span>
+                      ) : null}
                     </time>
                     <div className={styles.showPlace}>
                       {heading ? <h3 className={styles.showCity}>{heading}</h3> : null}
